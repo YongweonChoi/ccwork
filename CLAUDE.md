@@ -44,14 +44,14 @@ types/note.ts  ←  api/notes.ts  ←  context/NotesContext.tsx  ←  components
   - 마운트 시 `useEffect`로 `fetchNotes()` 1회 호출. 초기 로딩 에러는 `error` state로 노출된다.
 - **`src/App.tsx`**: UI 선택 상태(`selectedNoteId`, `isCreating`)만 `useState`로 보유(Context에 넣지 않음). `Layout`에 `sidebar`/`main`을 슬롯(ReactNode props)으로 주입하는 구성이다.
   - 편집 모드는 `isCreating`(신규) vs `selectedNoteId`(수정) 두 값의 조합으로 결정된다. 둘 다 없으면 빈 상태 화면.
-- **컴포넌트**: `Layout`(헤더+사이드바/메인 레이아웃) → `NoteList`(목록, loading/error/empty 분기) → `NoteItem`(카드, 표시 전용), `NoteEditor`(폼, 신규/수정 겸용).
+- **컴포넌트**: `Layout`(헤더+사이드바/메인 레이아웃) → `NoteList`(목록, loading/error/empty 분기) → `NoteItem`(카드, 데이터 표시 + 선택/삭제 콜백 호출만 담당), `NoteEditor`(폼, 신규/수정 겸용).
 
 ## 구현 패턴 / 컨벤션
 
 ### 컴포넌트 구현 패턴
 
 - 함수 선언 + named export(`export function X`), `App`만 default export. `any` 사용 금지.
-- Props는 컴포넌트 바로 위에 `interface XxxProps`로 정의하고, 시그니처에서 구조 분해(`{ a, b }: XxxProps`)한다. `React.FC`는 쓰지 않는다.
+- Props는 컴포넌트 바로 위에 `interface XxxProps`로 정의하고, 시그니처에서 구조 분해(`{ a, b }: XxxProps`)한다. `React.FC`는 쓰지 않는다. Provider의 `children`도 예외 없이 `interface XxxProviderProps`로 정의한다(인라인 타입 금지).
 - 파일 하나에 컴포넌트 하나. 컴포넌트 파일은 `src/components/`에 둔다(파일명 = 컴포넌트명, PascalCase).
 - 훅 순서: `useNotes()` 등 Context 훅 → `useState` → 파생값(`notes.find(...)`) → `useEffect` → 이벤트 핸들러 → 조기 return(빈/로딩/에러 상태) → 메인 JSX.
 - 조기 return 분기는 `loading` → `error` → `empty` → 정상 순서로 처리한다(`NoteList` 참고). 파생값은 state로 복제하지 않고 렌더 중에 계산한다.
@@ -75,14 +75,15 @@ types/note.ts  ←  api/notes.ts  ←  context/NotesContext.tsx  ←  components
 - 함수는 `async function` + 명시적 반환 타입(`Promise<Note[]>`, `Promise<void>` 등)을 선언한다.
 - URL은 `` `${API_URL}/notes/${id}` `` 템플릿 리터럴로 만든다. 쓰기 요청(POST/PATCH)은 `headers: { 'Content-Type': 'application/json' }` + `body: JSON.stringify(...)`.
 - 메서드 매핑: 목록 `GET`, 생성 `POST`, 부분 수정 `PATCH`, 삭제 `DELETE`(`PUT` 미사용).
-- 응답 처리 순서: `fetch` → `if (!res.ok) throw new Error('Failed to ...')` → `return res.json()`(삭제는 반환값 없음). 에러 메시지는 영어 `Failed to <동사> note(s)` 형식.
+- 응답 처리 순서: `fetch` → `if (!res.ok) throw new Error('...')` → `return res.json()`(삭제는 반환값 없음). 에러 메시지는 화면(`error` state)에 노출될 수 있으므로 **한국어**로 쓴다(`노트를 생성하지 못했습니다` 형식).
 - 생성 입력 타입은 `NoteInput`(`types/note.ts`, `Note`에서 id/타임스탬프 제외), 수정 입력 타입은 `Partial<NoteInput>`. Context 액션도 같은 객체 시그니처(`createNote(note)`, `updateNote(id, updates)`)를 쓴다. 서버가 채우지 않으므로 `createdAt`/`updatedAt`은 API 레이어에서 `new Date().toISOString()`으로 넣는다.
 - API 레이어는 try/catch로 에러를 삼키지 않는다. Context는 `api.xxx()` 호출 후 성공 시에만 state를 갱신하고(`import * as api from '../api/notes'`), 컴포넌트가 최종적으로 try/catch + `console.error`로 처리한다(`alert` 사용 금지).
-- 초기 데이터 로딩만 예외로 Context에서 `.then/.catch/.finally` 체인으로 `error` state에 저장한다.
+- 비동기 코드는 `.then/.catch` 체인 대신 `async/await` + try/catch/finally로 통일한다. `useEffect` 안에서는 내부 async 함수를 정의해 호출한다(`NotesProvider`의 `loadNotes` 참고). `catch (e)`의 `e`는 `unknown`이므로 `e instanceof Error`로 좁혀서 쓴다.
+- 초기 데이터 로딩 에러만 Context의 `error` state에 저장하고(`console.error`도 함께), 그 외 액션 에러는 호출 컴포넌트가 처리한다.
 
 ### 네이밍 패턴
 
-- **파일**: 컴포넌트/Context는 PascalCase(`NoteItem.tsx`, `NotesContext.tsx`), 그 외(`api`, `types`)는 camelCase 소문자(`notes.ts`, `note.ts`). 테스트는 대상 파일 옆에 `<대상>.test.tsx`.
+- **파일**: 컴포넌트/Context는 PascalCase(`NoteItem.tsx`, `NotesContext.tsx`), 그 외(`api`, `types`)는 camelCase 소문자. 단수/복수 규칙: **타입 파일은 엔티티 단수**(`types/note.ts`), **API·Context는 컬렉션(리소스) 복수**(`api/notes.ts`, `NotesContext.tsx`). 테스트는 대상 파일 옆에 `<대상>.test.tsx`.
 - **변수/함수**: camelCase. boolean은 `is` 접두사(`isSelected`, `isCreating`) 또는 상태 형용사/동명사(`loading`, `saving`).
 - **이벤트 핸들러**: 컴포넌트 내부 핸들러는 `handle<대상/동작>`(`handleSelectNote`, `handleSave`), **props로 받는 콜백**은 `on<동작>`(`onSelect`, `onDone`, `onNewNote`)로 짓는다. App에서 `onXxx={handleXxx}` 형태로 연결한다.
 - **state**: `[value, setValue]` 쌍(`[title, setTitle]`). 선택 대상은 객체 대신 id를 저장(`selectedNoteId`)하고 렌더 중에 조회한다.
@@ -95,7 +96,8 @@ types/note.ts  ←  api/notes.ts  ←  context/NotesContext.tsx  ←  components
 - **`NoteEditor` 폼 동기화**: 선택 노트가 바뀔 때 `useEffect`로 로컬 `title/content` state를 채운다. 의존성 배열에 `selectedNote`를 빼고 `eslint-disable-line react-hooks/exhaustive-deps`로 억제해 두었으므로, 이 effect를 수정할 때 의도(노트 전환 시에만 리셋)를 깨지 않도록 한다.
 - **사용자 피드백**: 검증/저장/삭제 실패는 `console.error`로만 처리한다(`alert()` 사용 금지, 사용자 화면에는 노출되지 않음). 저장 중에는 `saving`으로 버튼을 비활성화한다.
 - **UI 문구는 한국어**(예: "새 노트", "저장 중...", "(제목 없음)"). 날짜 표시는 `toLocaleDateString('ko-KR')`.
-- **스타일링**: Tailwind CSS v4(`@tailwindcss/vite`, `tailwind.config` 없음). 디자인 토큰은 `src/index.css`의 `@theme` 블록(`--color-background/card/foreground/muted/muted-foreground/border/destructive`)에 정의되어 있고, `bg-card`, `text-muted-foreground` 같은 **시맨틱 유틸리티만** 사용한다(하드코딩 색상 지양). 카드는 `rounded-2xl/3xl`, 버튼은 `rounded-xl` + `hover:opacity-75`가 공통 패턴. 반응형을 기본으로 고려한다.
+- **스타일링**: Tailwind CSS v4(`@tailwindcss/vite`, `tailwind.config` 없음). 디자인 토큰은 `src/index.css`의 `@theme` 블록(`--color-background/card/foreground/muted/muted-foreground/border/destructive`)에 정의되어 있고, `bg-card`, `text-muted-foreground` 같은 **시맨틱 유틸리티만** 사용한다(하드코딩 색상 지양). 그림자(`shadow-header/panel/item-hover/item-selected`), 폰트(`font-display`), 작은 글자(`text-2xs`)도 `@theme` 토큰을 쓰고, `shadow-[...rgba]`, `text-[10px]`, 인라인 `style` 같은 임의값은 쓰지 않는다. 필요한 값이 없으면 `@theme`에 토큰을 먼저 추가한다. 반복되는 클래스 묶음은 `index.css`의 `@utility`로 정의한다(`section-label`). 카드는 `rounded-2xl/3xl`, 버튼은 `rounded-xl` + `hover:opacity-75`가 공통 패턴.
+- **반응형**: 모바일 우선으로 작성하고 `sm:/md:`로 확장한다. `Layout`은 모바일에서 사이드바가 위, 메인이 아래(세로)로 쌓이고 `md` 이상에서 가로 배치된다. 고정 너비(`w-72`)는 `md:` 이상에만 적용하고, 높이 계산용 매직넘버(`calc(100vh - Npx)`)는 쓰지 않고 `h-screen flex flex-col` + `flex-1 min-h-0`로 처리한다.
 - **ID**: `Note.id`는 `string`이다. json-server가 신규 노트에 랜덤 문자열 id를 부여하므로 숫자로 가정하지 않는다.
 
 ## 도구 설정
