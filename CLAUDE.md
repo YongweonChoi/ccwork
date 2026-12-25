@@ -26,6 +26,39 @@ npx vitest run -t "테스트 이름"                    # 이름으로 필터
 - `npm run dev`는 `db.json`을 직접 수정한다(`--watch`). 개발 중 생성/수정/삭제하면 `db.json`이 git diff에 잡히므로 커밋 시 의도치 않은 데이터 변경이 섞이지 않게 주의한다.
 - 현재 테스트 파일은 없다(`src/test-setup.ts`에 `@testing-library/jest-dom` 설정만 존재). 테스트 설정은 `vite.config.ts`의 `test` 블록(jsdom, globals: true)에 있다.
 
+## 디렉토리 구조
+
+```
+ccwork/
+├── db.json                  # json-server 데이터 (REST API 역할, dev 중 직접 수정됨)
+├── index.html               # Vite 진입 HTML (Boogaloo 폰트 로드)
+├── vite.config.ts           # Vite + @tailwindcss/vite + vitest(jsdom, globals) 설정
+├── eslint.config.js         # ESLint 9 flat config
+├── .prettierrc              # Prettier 설정
+├── tsconfig.json            # 앱 TypeScript 설정 (strict)
+├── tsconfig.node.json       # vite.config.ts 등 Node 측 설정
+├── CLAUDE.md / README.md
+└── src/
+    ├── main.tsx             # 진입점: StrictMode + createRoot → <App />
+    ├── App.tsx              # NotesProvider 구성, UI 선택 상태(selectedNoteId/isCreating)
+    ├── index.css            # Tailwind import, @theme 토큰, @utility(section-label), base 스타일
+    ├── test-setup.ts        # @testing-library/jest-dom 설정
+    ├── types/
+    │   └── note.ts          # Note, NoteInput 타입
+    ├── api/
+    │   └── notes.ts         # json-server REST 호출(fetch 래퍼), normalizeNote
+    ├── context/
+    │   └── NotesContext.tsx # NotesProvider + useNotes (notes/loading/error + CRUD 액션)
+    └── components/
+        ├── Layout.tsx       # 헤더 + 사이드바/메인 슬롯 레이아웃(반응형)
+        ├── NoteList.tsx     # 목록, loading/error/empty 분기, 태그 필터, 삭제 처리
+        ├── NoteItem.tsx     # 노트 카드(제목/내용/태그 칩/날짜)
+        └── NoteEditor.tsx   # 신규/수정 겸용 폼(제목/내용/태그)
+```
+
+- 새 파일 위치 규칙: 타입은 `types/`, HTTP 호출은 `api/`, 전역 상태는 `context/`, UI는 `components/`. 테스트는 대상 파일 옆에 둔다(`NoteItem.test.tsx`). 별도의 `hooks/`, `utils/`, `pages/` 디렉토리는 아직 없으므로, 필요할 때만 만든다.
+- `dist/`, `node_modules/`는 git에서 제외된다(`.gitignore`).
+
 ## 아키텍처
 
 단방향 데이터 흐름의 3계층 구조:
@@ -34,6 +67,22 @@ npx vitest run -t "테스트 이름"                    # 이름으로 필터
 types/note.ts  ←  api/notes.ts  ←  context/NotesContext.tsx  ←  components/*
 (타입)            (fetch 래퍼)      (전역 상태 + CRUD 액션)         (UI)
 ```
+
+컴포넌트 트리와 상태 위치:
+
+```
+main.tsx
+└─ App                       [useState] selectedNoteId, isCreating
+   └─ NotesProvider          [Context]  notes, loading, error, createNote/updateNote/deleteNote
+      └─ Layout              (onNewNote, sidebar, main 슬롯)
+         ├─ sidebar: NoteList   [useState] filterTags      ← useNotes()
+         │            └─ NoteItem × N    (데이터 표시 + onSelect/onDelete 콜백 호출)
+         └─ main:    NoteEditor [useState] title, content, tagsInput, saving  ← useNotes()
+```
+
+- **선택**: `NoteList` → (`onSelect`) → `App`의 `selectedNoteId` 갱신 → `NoteEditor`가 `selectedNoteId`로 `notes`에서 노트를 조회해 폼을 채운다.
+- **삭제**: `NoteList.handleDelete` → `deleteNote`(Context) → 성공 시 `onDeleted(id)` → `App`이 삭제된 노트가 선택 중이면 `selectedNoteId`를 해제한다.
+- **저장**: `NoteEditor.handleSave` → `createNote`/`updateNote` → 서버 응답 후 Context의 `notes` 갱신 → `onDone`으로 `isCreating` 해제.
 
 - **`src/api/notes.ts`**: `fetch` 기반 REST 호출만 담당. `API_URL`이 `http://localhost:3001`로 하드코딩되어 있다. 응답이 `!res.ok`이면 `Error`를 throw한다.
   - `createNote`/`updateNote`가 **`createdAt`/`updatedAt` 타임스탬프를 클라이언트에서 생성**한다(서버가 채우지 않음). 새 필드 추가 시에도 이 레이어에서 처리한다.
