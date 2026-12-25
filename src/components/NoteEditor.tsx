@@ -7,10 +7,20 @@ interface NoteEditorProps {
   onDone: () => void;
 }
 
+// 쉼표로 구분한 입력을 태그 배열로 변환 (공백 제거, 빈 값/중복 제거)
+function parseTags(input: string): string[] {
+  const tags = input
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter((tag) => tag.length > 0);
+  return [...new Set(tags)];
+}
+
 export function NoteEditor({ selectedNoteId, isCreating, onDone }: NoteEditorProps) {
   const { notes, createNote, updateNote } = useNotes();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [tagsInput, setTagsInput] = useState('');
   const [saving, setSaving] = useState(false);
 
   const selectedNote = notes.find((n) => n.id === selectedNoteId);
@@ -20,9 +30,11 @@ export function NoteEditor({ selectedNoteId, isCreating, onDone }: NoteEditorPro
     if (selectedNote) {
       setTitle(selectedNote.title);
       setContent(selectedNote.content);
+      setTagsInput(selectedNote.tags.join(', '));
     } else if (isCreating) {
       setTitle('');
       setContent('');
+      setTagsInput('');
     }
   }, [selectedNoteId, isCreating]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -34,10 +46,11 @@ export function NoteEditor({ selectedNoteId, isCreating, onDone }: NoteEditorPro
 
     setSaving(true);
     try {
+      const tags = parseTags(tagsInput);
       if (isCreating) {
-        await createNote({ title, content });
+        await createNote({ title, content, tags });
       } else if (selectedNoteId) {
-        await updateNote(selectedNoteId, { title, content });
+        await updateNote(selectedNoteId, { title, content, tags });
       }
       onDone();
     } catch (e) {
@@ -87,6 +100,15 @@ export function NoteEditor({ selectedNoteId, isCreating, onDone }: NoteEditorPro
         placeholder="내용을 입력하세요..."
         rows={14}
         className="w-full text-base text-foreground/70 bg-transparent border-none outline-none resize-none placeholder:text-muted-foreground/50 leading-relaxed"
+      />
+
+      {/* 태그 입력 */}
+      <input
+        type="text"
+        value={tagsInput}
+        onChange={(e) => setTagsInput(e.target.value)}
+        placeholder="태그 (쉼표로 구분)"
+        className="w-full mt-4 text-sm text-foreground bg-muted rounded-xl px-3 py-2 border-none outline-none placeholder:text-muted-foreground/50"
       />
 
       {/* 버튼 영역 */}
