@@ -8,15 +8,10 @@ interface LayoutProps {
 
 export function Layout({ onNewNote, sidebar, main }: LayoutProps) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="h-screen flex flex-col bg-background">
       {/* 헤더 */}
-      <header className="bg-card border-b border-border px-6 py-4 flex items-center justify-between shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
-        <h1
-          className="text-2xl font-bold text-foreground"
-          style={{ fontFamily: 'Boogaloo, sans-serif' }}
-        >
-          📝 Notes
-        </h1>
+      <header className="bg-card border-b border-border px-4 sm:px-6 py-4 flex items-center justify-between shadow-header">
+        <h1 className="text-2xl font-bold text-foreground font-display">📝 Notes</h1>
         <button
           onClick={onNewNote}
           className="bg-foreground text-card px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-75 transition-opacity cursor-pointer"
@@ -25,15 +20,15 @@ export function Layout({ onNewNote, sidebar, main }: LayoutProps) {
         </button>
       </header>
 
-      {/* 바디 */}
-      <div className="flex" style={{ height: 'calc(100vh - 65px)' }}>
+      {/* 바디: 모바일은 세로, md 이상은 사이드바/메인 가로 배치 */}
+      <div className="flex flex-col md:flex-row flex-1 min-h-0">
         {/* 사이드바 */}
-        <div className="w-72 border-r border-border overflow-y-auto bg-muted/50 p-3 space-y-2 shrink-0">
+        <div className="w-full md:w-72 max-h-48 md:max-h-none border-b md:border-b-0 md:border-r border-border overflow-y-auto bg-muted/50 p-3 space-y-2 shrink-0">
           {sidebar}
         </div>
 
         {/* 메인 */}
-        <div className="flex-1 overflow-y-auto p-8">{main}</div>
+        <div className="flex-1 overflow-y-auto p-4 sm:p-8">{main}</div>
       </div>
     </div>
   );

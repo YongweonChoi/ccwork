@@ -13,17 +13,27 @@ interface NotesContextType {
 
 const NotesContext = createContext<NotesContextType | null>(null);
 
-export function NotesProvider({ children }: { children: ReactNode }) {
+interface NotesProviderProps {
+  children: ReactNode;
+}
+
+export function NotesProvider({ children }: NotesProviderProps) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api
-      .fetchNotes()
-      .then(setNotes)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+    const loadNotes = async () => {
+      try {
+        setNotes(await api.fetchNotes());
+      } catch (e) {
+        console.error(e);
+        setError(e instanceof Error ? e.message : '노트를 불러오지 못했습니다');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadNotes();
   }, []);
 
   const createNote = async (note: NoteInput) => {

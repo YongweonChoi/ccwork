@@ -62,9 +62,9 @@ export function NoteEditor({ selectedNoteId, isCreating, onDone }: NoteEditorPro
   }
 
   return (
-    <div className="bg-card rounded-3xl px-8 sm:px-12 py-8 shadow-[0_2px_12px_rgba(0,0,0,0.07)] border border-border max-w-2xl">
+    <div className="bg-card rounded-3xl px-8 sm:px-12 py-8 shadow-panel border border-border max-w-2xl">
       {/* 섹션 라벨 */}
-      <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-6">
+      <p className="section-label mb-6">
         {isCreating ? '새 노트' : '노트 편집'}
       </p>
 

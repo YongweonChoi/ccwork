@@ -13,8 +13,8 @@ export function NoteItem({ note, isSelected, onSelect, onDelete }: NoteItemProps
       onClick={() => onSelect(note.id)}
       className={`bg-card rounded-2xl p-4 border cursor-pointer transition-all ${
         isSelected
-          ? 'border-foreground shadow-[0_2px_12px_rgba(0,0,0,0.12)]'
-          : 'border-border hover:shadow-[0_2px_8px_rgba(0,0,0,0.07)]'
+          ? 'border-foreground shadow-item-selected'
+          : 'border-border hover:shadow-item-hover'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -34,7 +34,7 @@ export function NoteItem({ note, isSelected, onSelect, onDelete }: NoteItemProps
       <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2 leading-relaxed">
         {note.content || '(내용 없음)'}
       </p>
-      <p className="text-[10px] text-muted-foreground/70 mt-2">
+      <p className="text-2xs text-muted-foreground/70 mt-2">
         {new Date(note.updatedAt).toLocaleDateString('ko-KR')}
       </p>
     </div>

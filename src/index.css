@@ -12,7 +12,19 @@
   --font-sans: 'Pretendard Variable', system-ui, sans-serif;
   --font-display: 'Boogaloo', sans-serif;
 
+  --text-2xs: 0.625rem;
+
+  --shadow-header: 0 1px 4px rgb(0 0 0 / 0.06);
+  --shadow-panel: 0 2px 12px rgb(0 0 0 / 0.07);
+  --shadow-item-hover: 0 2px 8px rgb(0 0 0 / 0.07);
+  --shadow-item-selected: 0 2px 12px rgb(0 0 0 / 0.12);
+
   --radius: 0.75rem;
+}
+
+/* 섹션 라벨 (NoteEditor, NoteList 공통) */
+@utility section-label {
+  @apply text-xs font-semibold tracking-widest uppercase text-muted-foreground;
 }
 
 @layer base {

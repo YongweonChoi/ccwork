@@ -39,7 +39,7 @@ export function NoteList({ selectedNoteId, onSelect, onDeleted }: NoteListProps)
 
   return (
     <>
-      <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground px-1 pb-1">
+      <p className="section-label px-1 pb-1">
         노트 {notes.length}개
       </p>
       {notes.map((note) => (
