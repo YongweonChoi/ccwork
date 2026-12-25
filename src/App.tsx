@@ -18,6 +18,11 @@ function App() {
     setIsCreating(true);
   };
 
+  // 선택된 노트가 삭제되면 선택 해제 (존재하지 않는 노트를 편집하지 않도록)
+  const handleNoteDeleted = (id: string) => {
+    if (id === selectedNoteId) setSelectedNoteId(null);
+  };
+
   const handleDone = () => {
     setIsCreating(false);
     // 저장 후 선택 상태는 유지
@@ -27,7 +32,13 @@ function App() {
     <NotesProvider>
       <Layout
         onNewNote={handleNewNote}
-        sidebar={<NoteList selectedNoteId={selectedNoteId} onSelect={handleSelectNote} />}
+        sidebar={
+          <NoteList
+            selectedNoteId={selectedNoteId}
+            onSelect={handleSelectNote}
+            onDeleted={handleNoteDeleted}
+          />
+        }
         main={
           <NoteEditor
             selectedNoteId={selectedNoteId}

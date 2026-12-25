@@ -1,4 +1,4 @@
-import { Note } from '../types/note';
+import { Note, NoteInput } from '../types/note';
 
 const API_URL = 'http://localhost:3001';
 
@@ -8,9 +8,7 @@ export async function fetchNotes(): Promise<Note[]> {
   return res.json();
 }
 
-export async function createNote(
-  note: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>,
-): Promise<Note> {
+export async function createNote(note: NoteInput): Promise<Note> {
   const now = new Date().toISOString();
   const res = await fetch(`${API_URL}/notes`, {
     method: 'POST',
@@ -21,7 +19,7 @@ export async function createNote(
   return res.json();
 }
 
-export async function updateNote(id: string, updates: Partial<Note>): Promise<Note> {
+export async function updateNote(id: string, updates: Partial<NoteInput>): Promise<Note> {
   const res = await fetch(`${API_URL}/notes/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
