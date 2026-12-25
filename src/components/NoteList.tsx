@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useNotesStore } from '../context/NotesStoreContext';
 import { NoteItem } from './NoteItem';
+import { NoteStats } from './NoteStats';
 
 interface NoteListProps {
   selectedNoteId: string | null;
@@ -106,6 +107,7 @@ export const NoteList = observer(function NoteList({
           onDelete={handleDelete}
         />
       ))}
+      <NoteStats />
     </>
   );
 });
