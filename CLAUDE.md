@@ -5,7 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 프로젝트 목적
 
 React 19 + TypeScript + Vite 기반 **노트 앱 실습(강의)용 프로젝트**. 노트 CRUD(생성/조회/수정/삭제)만 구현된 작은 코드베이스이며, 강의에서 기능을 단계적으로 추가하는 용도다.
-- `src/types/note.ts`에 "tags 필드는 아직 없음 — 강의에서 추가할 것" 주석이 있다. 태그 등 신규 기능은 이 베이스 위에 확장하는 것이 의도다.
+- `Note.tags: string[]`(태그)가 추가되어 있다. 태그 필터링 등 신규 기능은 이 베이스 위에 확장하는 것이 의도다.
+- **태그**: `tags` 도입 전에 저장된 노트는 `db.json`에 `tags`가 없으므로, `api/notes.ts`의 `normalizeNote`가 `tags ?? []`로 보정한다(컴포넌트는 항상 배열로 가정). `NoteEditor`는 쉼표 구분 텍스트 입력을 `parseTags`(trim, 빈 값/중복 제거)로 배열화해 저장하고, `NoteItem`은 `#태그` 칩으로 표시한다. 새 필드를 추가할 때도 같은 방식으로 API 레이어에서 기본값을 보정한다.
 - 백엔드는 별도 서버가 없고 **json-server**(`db.json`)가 REST API 역할을 한다.
 
 ## 명령어
