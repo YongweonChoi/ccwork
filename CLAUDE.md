@@ -48,6 +48,7 @@ src/
 
 - 루트 설정: `db.json`, `vite.config.ts`(vitest 포함), `eslint.config.js`, `.prettierrc`, `tsconfig*.json`.
 - `docs/architecture/index.html`: Mermaid 아키텍처 시각화(의존성·컴포넌트 트리·상태 흐름·시퀀스). 브라우저로 열어 확인하며(CDN 사용, 인터넷 필요), 구조가 바뀌면 `/mermaid-diagram` 스킬(`.claude/skills/mermaid-diagram`)로 갱신한다.
+- `docs/design-system/`: Stitch 디자인 시스템("The Digital Atelier") 문서(토큰, 컴포넌트, Do/Don't, Tailwind 매핑). 스타일 작업의 기준이다.
 - 위치 규칙: 타입은 `types/`, HTTP 호출은 `api/`, 전역 상태는 `context/`, UI는 `components/`. 테스트는 대상 파일 옆(`NoteItem.test.tsx`). `hooks/`, `utils/` 등은 필요할 때만 만든다.
 
 ## 아키텍처
@@ -115,6 +116,7 @@ App                       [useState] selectedNoteId, isCreating
 
 ### UI / 스타일
 
+- **디자인 시스템 필수 참조**: 모든 스타일·UI 작업 전에 `docs/design-system/README.md`와 `do-and-dont.md`를 읽고 따른다(토큰은 `tokens.md`, 컴포넌트 규격은 `components.md`, Tailwind 매핑은 `tailwind-mapping.md`). 문서와 현행 코드가 충돌하거나 문서에 없는 값(destructive 색 등)이 필요하면 임의로 정하지 말고 사용자에게 확인한다.
 - UI 문구는 한국어, 날짜는 `toLocaleDateString('ko-KR')`. `Note.id`는 `string`(json-server가 랜덤 문자열 부여, 숫자로 가정 금지).
 - Tailwind CSS v4(`tailwind.config` 없음). 색상·그림자(`shadow-header/panel/item-hover/item-selected`)·폰트(`font-display`)·글자 크기(`text-2xs`)는 `src/index.css`의 `@theme` 토큰만 사용하고, `bg-card`, `text-muted-foreground` 같은 시맨틱 유틸리티를 쓴다. `shadow-[...rgba]`, `text-[10px]`, 인라인 `style` 같은 임의값은 금지이며, 값이 없으면 `@theme`에 토큰을 먼저 추가한다. 반복되는 클래스 묶음은 `@utility`로 정의한다(`section-label`).
 - 반응형은 모바일 우선(`sm:/md:`로 확장). `Layout`은 `h-screen flex flex-col` + `flex-1 min-h-0` 구조로, 모바일에서는 사이드바가 위·메인이 아래로 쌓이고 `md` 이상에서 가로 배치된다(`calc(100vh - Npx)` 같은 매직넘버 금지).
