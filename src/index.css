@@ -1,30 +1,57 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
-  --color-background: hsl(0 0% 94%);
-  --color-card: hsl(0 0% 100%);
-  --color-foreground: hsl(220 35% 14%);
-  --color-muted: hsl(0 0% 90%);
-  --color-muted-foreground: hsl(0 0% 42%);
-  --color-border: hsl(0 0% 88%);
   --color-destructive: hsl(0 84% 60%);
 
-  --font-sans: 'Pretendard Variable', system-ui, sans-serif;
+  /* 디자인 시스템(docs/design-system) 토큰 */
+  --color-surface: #f8f9fa;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f1f4f6;
+  --color-surface-container: #eaeff1;
+  --color-surface-container-high: #e2e9ec;
+  --color-surface-container-highest: #dbe4e7;
+  --color-on-surface: #2b3437;
+  --color-on-surface-variant: #586064;
+  --color-tertiary: #0053dc;
+  --color-tertiary-container: #3e76fe;
+  --color-on-tertiary: #faf8ff;
+  --color-outline-variant: #abb3b7;
+
+  --spacing-rhythm: 1.4rem;
+  --spacing-section: 3.5rem;
+
+  --radius-md: 0.375rem;
+
+  --text-headline-md: 1.75rem;
+  --text-headline-md--line-height: 1.4;
+
+  /* Inter에 한글 글리프가 없어 Pretendard가 폴백으로 한글을 담당한다 */
+  --font-sans: 'Inter', 'Pretendard Variable', system-ui, sans-serif;
   --font-display: 'Boogaloo', sans-serif;
 
   --text-2xs: 0.625rem;
 
-  --shadow-header: 0 1px 4px rgb(0 0 0 / 0.06);
-  --shadow-panel: 0 2px 12px rgb(0 0 0 / 0.07);
-  --shadow-item-hover: 0 2px 8px rgb(0 0 0 / 0.07);
-  --shadow-item-selected: 0 2px 12px rgb(0 0 0 / 0.12);
-
   --radius: 0.75rem;
 }
 
-/* 섹션 라벨 (NoteEditor, NoteList 공통) */
+/* 섹션/입력 라벨 (label-md: 0.75rem, 대문자, +0.05em) */
 @utility section-label {
-  @apply text-xs font-semibold tracking-widest uppercase text-muted-foreground;
+  @apply text-xs font-semibold tracking-wider uppercase text-on-surface-variant;
+}
+
+/* Primary 버튼: tertiary → tertiary_container 그라데이션 (각도는 원문 미정의, 135deg 가정) */
+@utility btn-primary {
+  background-image: linear-gradient(135deg, var(--color-tertiary), var(--color-tertiary-container));
+  color: var(--color-on-tertiary);
+}
+
+/* Ghost Border: outline_variant 15% 불투명도 1px, 포커스 시 tertiary */
+@utility ghost-border {
+  border: 1px solid color-mix(in srgb, var(--color-outline-variant) 15%, transparent);
+
+  &:focus {
+    border-color: var(--color-tertiary);
+  }
 }
 
 @layer base {
@@ -34,8 +61,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
     margin: 0;
   }
 }

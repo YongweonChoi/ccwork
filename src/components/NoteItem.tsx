@@ -11,14 +11,12 @@ export function NoteItem({ note, isSelected, onSelect, onDelete }: NoteItemProps
   return (
     <div
       onClick={() => onSelect(note.id)}
-      className={`bg-card rounded-2xl p-4 border cursor-pointer transition-all ${
-        isSelected
-          ? 'border-foreground shadow-item-selected'
-          : 'border-border hover:shadow-item-hover'
+      className={`rounded-2xl p-4 cursor-pointer transition-colors ${
+        isSelected ? 'bg-surface-container-highest' : 'hover:bg-surface'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold text-sm text-foreground line-clamp-1 flex-1">
+        <h3 className="font-semibold text-sm text-on-surface line-clamp-1 flex-1">
           {note.title || '(제목 없음)'}
         </h3>
         <button
@@ -26,12 +24,12 @@ export function NoteItem({ note, isSelected, onSelect, onDelete }: NoteItemProps
             e.stopPropagation();
             onDelete(note.id);
           }}
-          className="text-muted-foreground hover:text-destructive text-xs shrink-0 transition-colors cursor-pointer"
+          className="text-on-surface-variant hover:text-destructive text-xs shrink-0 transition-colors cursor-pointer"
         >
           삭제
         </button>
       </div>
-      <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2 leading-relaxed">
+      <p className="text-xs text-on-surface-variant mt-1.5 line-clamp-2 leading-relaxed">
         {note.content || '(내용 없음)'}
       </p>
       {note.tags.length > 0 && (
@@ -39,14 +37,16 @@ export function NoteItem({ note, isSelected, onSelect, onDelete }: NoteItemProps
           {note.tags.map((tag) => (
             <span
               key={tag}
-              className="bg-muted text-muted-foreground text-2xs px-2 py-0.5 rounded-full"
+              className={`text-on-surface-variant text-2xs px-2 py-0.5 rounded-full ${
+                isSelected ? 'bg-surface-container-lowest' : 'bg-surface-container-highest'
+              }`}
             >
               #{tag}
             </span>
           ))}
         </div>
       )}
-      <p className="text-2xs text-muted-foreground/70 mt-2">
+      <p className="text-2xs text-on-surface-variant/70 mt-2">
         {new Date(note.updatedAt).toLocaleDateString('ko-KR')}
       </p>
     </div>

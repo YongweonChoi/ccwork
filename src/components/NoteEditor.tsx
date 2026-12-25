@@ -71,20 +71,16 @@ export const NoteEditor = observer(function NoteEditor({
       <div className="flex items-center justify-center h-full">
         <div className="text-center space-y-3">
           <p className="text-5xl">📝</p>
-          <p className="text-muted-foreground text-sm">
-            노트를 선택하거나 새 노트를 만드세요
-          </p>
+          <p className="text-on-surface-variant text-sm">노트를 선택하거나 새 노트를 만드세요</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-card rounded-3xl px-8 sm:px-12 py-8 shadow-panel border border-border max-w-2xl">
+    <div className="bg-surface-container-lowest rounded-3xl px-8 sm:px-12 py-8 max-w-2xl">
       {/* 섹션 라벨 */}
-      <p className="section-label mb-6">
-        {isCreating ? '새 노트' : '노트 편집'}
-      </p>
+      <p className="section-label mb-6">{isCreating ? '새 노트' : '노트 편집'}</p>
 
       {/* 제목 입력 */}
       <input
@@ -92,11 +88,8 @@ export const NoteEditor = observer(function NoteEditor({
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="제목"
-        className="w-full text-xl font-bold text-foreground bg-transparent border-none outline-none placeholder:text-muted-foreground/50 mb-4"
+        className="w-full text-headline-md font-bold text-on-surface bg-transparent border-none outline-none placeholder:text-on-surface-variant/50 mb-rhythm"
       />
-
-      {/* 구분선 */}
-      <div className="h-px bg-border mb-4" />
 
       {/* 내용 입력 */}
       <textarea
@@ -104,30 +97,34 @@ export const NoteEditor = observer(function NoteEditor({
         onChange={(e) => setContent(e.target.value)}
         placeholder="내용을 입력하세요..."
         rows={14}
-        className="w-full text-base text-foreground/70 bg-transparent border-none outline-none resize-none placeholder:text-muted-foreground/50 leading-relaxed"
+        className="w-full text-base text-on-surface-variant bg-transparent border-none outline-none resize-none placeholder:text-on-surface-variant/50 leading-relaxed"
       />
 
-      {/* 태그 입력 */}
+      {/* 태그 입력: 라벨(label-md)을 입력 위에 둔다 */}
+      <label htmlFor="note-tags" className="section-label block mt-rhythm mb-1">
+        태그
+      </label>
       <input
+        id="note-tags"
         type="text"
         value={tagsInput}
         onChange={(e) => setTagsInput(e.target.value)}
-        placeholder="태그 (쉼표로 구분)"
-        className="w-full mt-4 text-sm text-foreground bg-muted rounded-xl px-3 py-2 border-none outline-none placeholder:text-muted-foreground/50"
+        placeholder="쉼표로 구분"
+        className="ghost-border w-full text-sm text-on-surface bg-surface-container-lowest rounded-md px-3 py-2 outline-none placeholder:text-on-surface-variant/50"
       />
 
-      {/* 버튼 영역 */}
-      <div className="flex gap-3 mt-6 pt-4 border-t border-border">
+      {/* 버튼 영역: 구분선 대신 여백 */}
+      <div className="flex gap-3 mt-section">
         <button
           onClick={handleSave}
           disabled={saving}
-          className="bg-foreground text-card px-5 py-2 rounded-xl text-sm font-semibold hover:opacity-75 transition-opacity disabled:opacity-40 cursor-pointer"
+          className="btn-primary px-5 py-2 rounded-md text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer"
         >
           {saving ? '저장 중...' : '저장'}
         </button>
         <button
           onClick={onDone}
-          className="px-5 py-2 rounded-xl text-sm font-semibold text-muted-foreground bg-muted hover:bg-border transition-colors cursor-pointer"
+          className="px-5 py-2 rounded-md text-sm font-semibold text-on-surface bg-surface-container-high hover:bg-surface-container-highest transition-colors cursor-pointer"
         >
           취소
         </button>

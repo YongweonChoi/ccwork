@@ -8,13 +8,13 @@ interface LayoutProps {
 
 export function Layout({ onNewNote, sidebar, main }: LayoutProps) {
   return (
-    <div className="h-screen flex flex-col bg-background">
-      {/* 헤더 */}
-      <header className="bg-card border-b border-border px-4 sm:px-6 py-4 flex items-center justify-between shadow-header">
-        <h1 className="text-2xl font-bold text-foreground font-display">📝 Notes</h1>
+    <div className="h-screen flex flex-col bg-surface">
+      {/* 헤더: 테두리/그림자 없이 배경색 차이로 구분 */}
+      <header className="bg-surface-container-lowest px-4 sm:px-6 py-4 flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-on-surface font-display">📝 Notes</h1>
         <button
           onClick={onNewNote}
-          className="bg-foreground text-card px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-75 transition-opacity cursor-pointer"
+          className="btn-primary px-4 py-2 rounded-md text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
         >
           + 새 노트
         </button>
@@ -22,8 +22,8 @@ export function Layout({ onNewNote, sidebar, main }: LayoutProps) {
 
       {/* 바디: 모바일은 세로, md 이상은 사이드바/메인 가로 배치 */}
       <div className="flex flex-col md:flex-row flex-1 min-h-0">
-        {/* 사이드바 */}
-        <div className="w-full md:w-72 max-h-48 md:max-h-none border-b md:border-b-0 md:border-r border-border overflow-y-auto bg-muted/50 p-3 space-y-2 shrink-0">
+        {/* 사이드바: 테두리 없이 surface_container_low 로 메인과 구분 */}
+        <div className="w-full md:w-72 max-h-48 md:max-h-none overflow-y-auto bg-surface-container-low p-3 space-y-2 shrink-0">
           {sidebar}
         </div>
 
