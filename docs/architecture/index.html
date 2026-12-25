@@ -126,7 +126,7 @@
 <body>
   <header class="page">
     <h1>📝 Notes App 아키텍처</h1>
-    <p>React 19 + TypeScript + Vite · 상태는 Context + useState · 백엔드는 json-server(db.json) · 기준: <code>src/</code> 분석 (2026-12-25)</p>
+    <p>React 19 + TypeScript + Vite · 전역 상태는 MobX 스토어(Context로 주입) + 로컬 useState · 백엔드는 json-server(db.json) · 기준: <code>src/</code> 분석 (2026-12-25)</p>
   </header>
 
   <nav>
@@ -143,26 +143,27 @@
   <main>
     <section id="deps">
       <h2><span class="no">1</span>모듈 의존성 (import 관계)<span class="priority">핵심</span></h2>
-      <p class="desc">화살표는 “import 한다”는 뜻이며 방향은 <b>사용하는 쪽 → 사용되는 쪽</b>입니다. 간선 라벨은 가져오는 심볼입니다. 컴포넌트는 <code>api/</code>를 직접 import하지 않고 반드시 <code>NotesContext</code>를 거칩니다.</p>
+      <p class="desc">화살표는 “import 한다”는 뜻이며 방향은 <b>사용하는 쪽 → 사용되는 쪽</b>입니다. 간선 라벨은 가져오는 심볼입니다. 컴포넌트는 <code>api/</code>와 <code>stores/</code>를 직접 import하지 않고 <code>NotesStoreContext</code>의 <code>useNotesStore</code>만 거칩니다. <code>observer</code>는 <code>mobx-react-lite</code>, 스토어는 <code>mobx</code>를 사용합니다.</p>
       <div class="diagram" data-diagram="deps"><div class="loading">다이어그램을 불러오는 중…</div></div>
       <div class="legend">
         <span class="l-entry">진입점</span>
         <span class="l-comp">components/</span>
-        <span class="l-ctx">context/</span>
+        <span class="l-ctx">context/ · stores/</span>
         <span class="l-api">api/</span>
         <span class="l-type">types/</span>
         <span class="l-ext">외부 (런타임)</span>
       </div>
       <ul class="notes">
         <li><code>Layout</code>은 어떤 모듈도 import하지 않는 말단 컴포넌트입니다. <code>NoteList</code>/<code>NoteEditor</code>는 <code>App</code>이 props 슬롯으로 주입합니다.</li>
-        <li><code>NoteItem</code>은 <code>types</code>만 알고 Context를 모릅니다. 선택/삭제는 콜백 props로만 전달합니다.</li>
-        <li>순환 의존성은 없습니다. 의존 방향은 항상 <code>components → context → api → types</code> 한 방향입니다.</li>
+        <li><code>NoteItem</code>은 <code>types</code>만 알고 스토어를 모릅니다(<code>observer</code>도 아님). 선택/삭제는 콜백 props로만 전달합니다.</li>
+        <li><code>App</code>이 <code>NotesStore</code> 인스턴스를 생성해 <code>NotesStoreProvider</code>에 넘깁니다. <code>NotesStoreContext</code>는 스토어를 타입으로만 참조합니다.</li>
+        <li>순환 의존성은 없습니다. 의존 방향은 <code>components → context → stores → api → types</code> 한 방향입니다.</li>
       </ul>
     </section>
 
     <section id="tree">
       <h2><span class="no">2</span>컴포넌트 트리와 상태 위치<span class="priority">핵심</span></h2>
-      <p class="desc">실제 렌더링 트리입니다. 각 노드 안에 그 컴포넌트가 소유한 상태(state)를 함께 표시했습니다. <code>NoteList</code>와 <code>NoteEditor</code>는 <code>App</code>이 만들어 <code>Layout</code>에 슬롯으로 넘기고, <code>Layout</code> 안에서 렌더링됩니다.</p>
+      <p class="desc">실제 렌더링 트리입니다. 각 노드 안에 그 컴포넌트가 소유한 상태(state)를 함께 표시했고, MobX 스토어는 점선으로 Provider에 연결했습니다. <code>NoteList</code>와 <code>NoteEditor</code>는 <code>App</code>이 만들어 <code>Layout</code>에 슬롯으로 넘기고, <code>Layout</code> 안에서 렌더링됩니다.</p>
       <div class="diagram" data-diagram="tree"><div class="loading">다이어그램을 불러오는 중…</div></div>
     </section>
 
@@ -171,8 +172,8 @@
       <p class="desc">실선은 상태가 아래로 흐르는 경로(Context 구독 · props), 점선은 이벤트가 위로 올라가는 경로(콜백)입니다. 상태는 성격별로 세 곳에 나뉘어 있습니다.</p>
       <div class="diagram" data-diagram="state"><div class="loading">다이어그램을 불러오는 중…</div></div>
       <ul class="notes">
-        <li><b>서버 데이터</b>(<code>notes/loading/error</code>)는 <code>NotesProvider</code>, <b>UI 선택 상태</b>(<code>selectedNoteId/isCreating</code>)는 <code>App</code>, <b>폼 입력·필터</b> 같은 일시 상태는 각 컴포넌트의 로컬 <code>useState</code>가 소유합니다.</li>
-        <li>갱신은 낙관적 업데이트가 아니라 <b>서버 응답 성공 후</b> <code>setNotes</code>로 반영합니다.</li>
+        <li><b>서버 데이터</b>(<code>notes/loading/error</code>, computed <code>allTags</code>)는 <code>NotesStore</code>(MobX), <b>UI 선택 상태</b>(<code>selectedNoteId/isCreating</code>)는 <code>App</code>, <b>폼 입력·필터</b> 같은 일시 상태는 각 컴포넌트의 로컬 <code>useState</code>가 소유합니다.</li>
+        <li>갱신은 낙관적 업데이트가 아니라 <b>서버 응답 성공 후</b> <code>runInAction</code>으로 <code>notes</code>에 반영하고, 이를 읽는 <code>observer</code> 컴포넌트만 다시 렌더링됩니다.</li>
       </ul>
     </section>
 
@@ -201,7 +202,7 @@
 
     <section id="tags">
       <h2><span class="no">6</span>태그 필터의 파생 상태</h2>
-      <p class="desc"><code>NoteList</code> 안에서 <code>filterTags</code> 하나만 state로 두고, 나머지는 렌더 중에 파생값으로 계산합니다.</p>
+      <p class="desc">전체 태그 목록 <code>allTags</code>는 <code>NotesStore</code>의 computed(getter)이고, <code>NoteList</code>는 <code>filterTags</code> 하나만 state로 두고 나머지는 렌더 중에 파생값으로 계산합니다. <code>NoteStats</code>도 같은 <code>allTags</code>를 읽습니다.</p>
       <div class="diagram" data-diagram="tags"><div class="loading">다이어그램을 불러오는 중…</div></div>
     </section>
 
@@ -213,20 +214,23 @@
 
     <section id="files">
       <h2><span class="no">8</span>파일 목록</h2>
-      <p class="desc"><code>src/</code> 11개 파일의 역할과 의존 관계 요약입니다.</p>
+      <p class="desc"><code>src/</code> 14개 파일의 역할과 의존 관계 요약입니다.</p>
       <table>
         <thead>
           <tr><th>파일</th><th>계층</th><th>역할</th><th>주요 export</th><th>import (프로젝트 내부)</th></tr>
         </thead>
         <tbody>
           <tr><td><code>main.tsx</code></td><td>진입점</td><td>StrictMode + createRoot로 앱 마운트</td><td>-</td><td><code>App</code>, <code>index.css</code></td></tr>
-          <tr><td><code>App.tsx</code></td><td>진입점</td><td>Provider 구성, UI 선택 상태(<code>selectedNoteId</code>, <code>isCreating</code>) 보유</td><td><code>App</code> (default)</td><td><code>NotesContext</code>, <code>Layout</code>, <code>NoteList</code>, <code>NoteEditor</code></td></tr>
+          <tr><td><code>App.tsx</code></td><td>진입점</td><td><code>NotesStore</code> 생성·Provider 구성, UI 선택 상태(<code>selectedNoteId</code>, <code>isCreating</code>) 보유</td><td><code>App</code> (default)</td><td><code>NotesStore</code>, <code>NotesStoreContext</code>, <code>Layout</code>, <code>NoteList</code>, <code>NoteEditor</code></td></tr>
           <tr><td><code>index.css</code></td><td>스타일</td><td>Tailwind import, <code>@theme</code> 토큰, <code>@utility section-label</code></td><td>-</td><td>-</td></tr>
           <tr><td><code>components/Layout.tsx</code></td><td>components</td><td>헤더 + 사이드바/메인 슬롯 반응형 레이아웃</td><td><code>Layout</code></td><td>없음</td></tr>
-          <tr><td><code>components/NoteList.tsx</code></td><td>components</td><td>목록, loading/error/empty 분기, 태그 필터, 삭제 처리</td><td><code>NoteList</code></td><td><code>NotesContext</code>, <code>NoteItem</code></td></tr>
+          <tr><td><code>components/NoteList.tsx</code></td><td>components</td><td>observer. 목록, loading/error/empty 분기, 태그 필터, 삭제 처리</td><td><code>NoteList</code></td><td><code>NotesStoreContext</code>, <code>NoteItem</code>, <code>NoteStats</code></td></tr>
           <tr><td><code>components/NoteItem.tsx</code></td><td>components</td><td>노트 카드(제목·내용·태그 칩·날짜), 콜백 호출</td><td><code>NoteItem</code></td><td><code>types/note</code></td></tr>
-          <tr><td><code>components/NoteEditor.tsx</code></td><td>components</td><td>신규/수정 겸용 폼, 태그 입력(<code>parseTags</code>)</td><td><code>NoteEditor</code></td><td><code>NotesContext</code></td></tr>
-          <tr><td><code>context/NotesContext.tsx</code></td><td>context</td><td>전역 상태 + CRUD 액션, 초기 로딩</td><td><code>NotesProvider</code>, <code>useNotes</code></td><td><code>types/note</code>, <code>api/notes</code></td></tr>
+          <tr><td><code>components/NoteStats.tsx</code></td><td>components</td><td>observer. 전체 노트 수·태그 수 요약</td><td><code>NoteStats</code></td><td><code>NotesStoreContext</code></td></tr>
+          <tr><td><code>components/NoteEditor.tsx</code></td><td>components</td><td>observer. 신규/수정 겸용 폼, 태그 입력(<code>parseTags</code>)</td><td><code>NoteEditor</code></td><td><code>NotesStoreContext</code></td></tr>
+          <tr><td><code>context/NotesStoreContext.tsx</code></td><td>context</td><td>스토어를 React Context로 주입, 마운트 시 <code>fetchNotes()</code> 1회</td><td><code>NotesStoreProvider</code>, <code>useNotesStore</code></td><td><code>stores/NotesStore</code> (타입)</td></tr>
+          <tr><td><code>stores/NotesStore.ts</code></td><td>stores</td><td>MobX 전역 상태(<code>notes/loading/error</code>, computed <code>allTags</code>) + CRUD 액션</td><td><code>NotesStore</code></td><td><code>types/note</code>, <code>api/notes</code></td></tr>
+          <tr><td><code>stores/NotesStore.test.ts</code></td><td>테스트</td><td>스토어 단위 테스트(<code>api/</code> mock): 로딩, CRUD, 에러 전파, <code>allTags</code>, <code>autoBind</code></td><td>-</td><td><code>NotesStore</code>, <code>api/notes</code>, <code>types/note</code></td></tr>
           <tr><td><code>api/notes.ts</code></td><td>api</td><td>json-server REST 호출, 타임스탬프 생성, <code>normalizeNote</code></td><td><code>fetchNotes</code>, <code>createNote</code>, <code>updateNote</code>, <code>deleteNote</code></td><td><code>types/note</code></td></tr>
           <tr><td><code>types/note.ts</code></td><td>types</td><td>도메인 타입</td><td><code>Note</code>, <code>NoteInput</code></td><td>없음</td></tr>
           <tr><td><code>test-setup.ts</code></td><td>테스트</td><td><code>@testing-library/jest-dom</code> 설정</td><td>-</td><td>-</td></tr>
@@ -256,19 +260,24 @@ ${classDefs}
 
   subgraph E["진입점"]
     main["main.tsx"]:::entry
-    App["App.tsx<br/>UI 선택 상태"]:::entry
+    App["App.tsx<br/>UI 선택 상태 · NotesStore 생성"]:::entry
     css["index.css<br/>@theme 토큰"]:::entry
   end
 
   subgraph C["components/"]
     Layout["Layout.tsx"]:::comp
-    List["NoteList.tsx"]:::comp
+    List["NoteList.tsx<br/>observer"]:::comp
     Item["NoteItem.tsx"]:::comp
-    Editor["NoteEditor.tsx"]:::comp
+    Stats["NoteStats.tsx<br/>observer"]:::comp
+    Editor["NoteEditor.tsx<br/>observer"]:::comp
   end
 
   subgraph X["context/"]
-    Ctx["NotesContext.tsx<br/>NotesProvider · useNotes"]:::ctx
+    Ctx["NotesStoreContext.tsx<br/>NotesStoreProvider · useNotesStore"]:::ctx
+  end
+
+  subgraph S["stores/"]
+    Store["NotesStore.ts<br/>class NotesStore"]:::ctx
   end
 
   subgraph A["api/"]
@@ -279,48 +288,64 @@ ${classDefs}
     Types["note.ts<br/>Note · NoteInput"]:::type
   end
 
+  MobX["mobx<br/>makeAutoObservable · runInAction"]:::ext
+  MobXReact["mobx-react-lite<br/>observer"]:::ext
   DB[("json-server<br/>db.json : 3001")]:::ext
 
   main -- "default App" --> App
   main -. "side-effect import" .-> css
-  App -- "NotesProvider" --> Ctx
+  App -- "NotesStore" --> Store
+  App -- "NotesStoreProvider" --> Ctx
   App -- "Layout" --> Layout
   App -- "NoteList" --> List
   App -- "NoteEditor" --> Editor
   List -- "NoteItem" --> Item
-  List -- "useNotes" --> Ctx
-  Editor -- "useNotes" --> Ctx
+  List -- "NoteStats" --> Stats
+  List -- "useNotesStore" --> Ctx
+  Stats -- "useNotesStore" --> Ctx
+  Editor -- "useNotesStore" --> Ctx
   Item -- "Note (타입)" --> Types
-  Ctx -- "* as api" --> API
-  Ctx -- "Note · NoteInput (타입)" --> Types
+  Ctx -- "NotesStore (타입)" --> Store
+  Store -- "* as api" --> API
+  Store -- "Note · NoteInput (타입)" --> Types
   API -- "Note · NoteInput (타입)" --> Types
+  Store -. "외부 패키지" .-> MobX
+  List -. "observer" .-> MobXReact
+  Stats -. "observer" .-> MobXReact
+  Editor -. "observer" .-> MobXReact
   API -. "fetch (HTTP)" .-> DB`,
 
       // 2. 컴포넌트 트리
       tree: `flowchart TB
 ${classDefs}
 
-  App["App<br/>useState: selectedNoteId, isCreating"]:::entry
-  Provider["NotesProvider<br/>useState: notes, loading, error<br/>제공: createNote · updateNote · deleteNote"]:::ctx
+  App["App<br/>useState: selectedNoteId, isCreating, notesStore<br/>(notesStore = new NotesStore() 1회 생성)"]:::entry
+  Store["NotesStore (MobX)<br/>observable: notes, loading, error<br/>computed: allTags<br/>action: fetchNotes · createNote · updateNote · deleteNote"]:::ctx
+  Provider["NotesStoreProvider<br/>props: store<br/>마운트 시 store.fetchNotes() 1회"]:::ctx
   Layout["Layout<br/>props: onNewNote, sidebar, main"]:::comp
-  List["NoteList<br/>useState: filterTags<br/>props: selectedNoteId, onSelect, onDeleted"]:::comp
+  List["NoteList (observer)<br/>useState: filterTags<br/>props: selectedNoteId, onSelect, onDeleted"]:::comp
   Item["NoteItem × N<br/>props: note, isSelected, onSelect, onDelete"]:::comp
-  Editor["NoteEditor<br/>useState: title, content, tagsInput, saving<br/>props: selectedNoteId, isCreating, onDone"]:::comp
+  Stats["NoteStats (observer)<br/>전체 노트 수 · 태그 수 표시"]:::comp
+  Editor["NoteEditor (observer)<br/>useState: title, content, tagsInput, saving<br/>props: selectedNoteId, isCreating, onDone"]:::comp
 
   App --> Provider
+  App -. "인스턴스 생성 · store prop" .-> Store
+  Store -. "Context로 제공" .-> Provider
   Provider --> Layout
   Layout -- "sidebar 슬롯" --> List
   Layout -- "main 슬롯" --> Editor
-  List --> Item`,
+  List --> Item
+  List --> Stats`,
 
       // 3. 상태 흐름
       state: `flowchart TB
 ${classDefs}
 
-  subgraph CTX["NotesProvider · 전역 상태 (서버 데이터)"]
+  subgraph STORE["NotesStore · MobX 전역 상태 (서버 데이터)"]
     direction LR
     notes["notes"]:::ctx
     status["loading · error"]:::ctx
+    tagsC["allTags<br/>(computed)"]:::ctx
     actions["createNote<br/>updateNote · deleteNote"]:::ctx
   end
 
@@ -333,12 +358,16 @@ ${classDefs}
   Header["Layout 헤더<br/>+ 새 노트 버튼"]:::comp
   List["NoteList<br/>로컬: filterTags"]:::comp
   Item["NoteItem"]:::comp
+  Stats["NoteStats"]:::comp
   Editor["NoteEditor<br/>로컬: title · content<br/>tagsInput · saving"]:::comp
   Server[("json-server")]:::ext
 
-  notes -- "useNotes()" --> List
-  status -- "useNotes()" --> List
-  notes -- "useNotes()" --> Editor
+  notes -- "useNotesStore()" --> List
+  status -- "useNotesStore()" --> List
+  tagsC -- "useNotesStore()" --> List
+  notes -- "useNotesStore()" --> Stats
+  tagsC -- "useNotesStore()" --> Stats
+  notes -- "useNotesStore()" --> Editor
   sel -- "props selectedNoteId" --> List
   sel -- "props selectedNoteId" --> Editor
   cre -- "props isCreating" --> Editor
@@ -355,27 +384,29 @@ ${classDefs}
   List -. "deleteNote(id)" .-> actions
   Editor -. "createNote · updateNote" .-> actions
   actions -. "API 호출" .-> Server
-  actions -. "성공 후 setNotes" .-> notes`,
+  actions -. "성공 후 runInAction" .-> notes`,
 
       // 4-1 초기 로딩
       seqLoad: `sequenceDiagram
   autonumber
-  participant P as NotesProvider
+  participant P as NotesStoreProvider
+  participant ST as NotesStore
   participant API as api/notes.ts
   participant S as json-server
   participant L as NoteList
-  Note over P: 마운트 시 loading = true
-  P->>API: fetchNotes()
+  Note over ST: 생성 시 loading = true
+  P->>ST: useEffect에서 fetchNotes()
+  ST->>API: api.fetchNotes()
   API->>S: GET /notes
   S-->>API: 노트 배열
-  API-->>P: normalizeNote 적용 (tags 없으면 빈 배열)
+  API-->>ST: normalizeNote 적용 (tags 없으면 빈 배열)
   alt 성공
-    P->>P: setNotes(notes)
+    ST->>ST: runInAction으로 notes 설정
   else 실패
-    P->>P: console.error 후 setError(message)
+    ST->>ST: console.error 후 runInAction으로 error 설정
   end
-  P->>P: setLoading(false)
-  P-->>L: useNotes()로 notes · loading · error 전달`,
+  ST->>ST: runInAction으로 loading = false
+  ST-->>L: observer가 변경 감지해 리렌더링`,
 
       // 4-2 선택
       seqSelect: `sequenceDiagram
@@ -391,7 +422,7 @@ ${classDefs}
   A->>A: setSelectedNoteId(id) · setIsCreating(false)
   A-->>L: props selectedNoteId (카드 강조)
   A-->>E: props selectedNoteId · isCreating
-  E->>E: notes.find로 선택 노트 조회
+  E->>E: store.notes.find로 선택 노트 조회
   E->>E: useEffect로 title · content · tagsInput 채움`,
 
       // 4-3 저장
@@ -399,7 +430,7 @@ ${classDefs}
   autonumber
   actor U as 사용자
   participant E as NoteEditor
-  participant C as NotesProvider
+  participant ST as NotesStore
   participant API as api/notes.ts
   participant S as json-server
   participant A as App
@@ -407,19 +438,19 @@ ${classDefs}
   E->>E: 제목 검증 (비어 있으면 console.error 후 중단)
   E->>E: parseTags(tagsInput) · setSaving(true)
   alt 신규 (isCreating)
-    E->>C: createNote(title, content, tags)
-    C->>API: createNote(note)
+    E->>ST: createNote({ title, content, tags })
+    ST->>API: api.createNote(note)
     API->>S: POST /notes (createdAt · updatedAt 생성)
     S-->>API: 생성된 노트
   else 수정 (selectedNoteId)
-    E->>C: updateNote(id, title, content, tags)
-    C->>API: updateNote(id, updates)
+    E->>ST: updateNote(id, { title, content, tags })
+    ST->>API: api.updateNote(id, updates)
     API->>S: PATCH /notes/:id (updatedAt 갱신)
     S-->>API: 수정된 노트
   end
-  API-->>C: normalizeNote 결과
-  C->>C: setNotes (추가 또는 교체)
-  C-->>E: resolve
+  API-->>ST: normalizeNote 결과
+  ST->>ST: runInAction으로 notes 추가 또는 교체
+  ST-->>E: resolve
   E->>A: onDone()
   A->>A: setIsCreating(false)
   E->>E: finally setSaving(false)`,
@@ -430,24 +461,24 @@ ${classDefs}
   actor U as 사용자
   participant I as NoteItem
   participant L as NoteList
-  participant C as NotesProvider
+  participant ST as NotesStore
   participant API as api/notes.ts
   participant S as json-server
   participant A as App
   U->>I: 삭제 클릭
   I->>I: stopPropagation (카드 선택 방지)
   I->>L: onDelete(id) → handleDelete
-  L->>C: deleteNote(id)
-  C->>API: deleteNote(id)
+  L->>ST: deleteNote(id)
+  ST->>API: api.deleteNote(id)
   API->>S: DELETE /notes/:id
   alt 성공
     S-->>API: 200 OK
-    C->>C: setNotes(해당 id 제외)
-    C-->>L: resolve
+    ST->>ST: runInAction으로 해당 id 제외
+    ST-->>L: resolve
     L->>A: onDeleted(id)
     A->>A: 선택 중인 노트면 setSelectedNoteId(null)
   else 실패
-    API-->>L: Error throw
+    API-->>L: Error throw (스토어를 거쳐 전파)
     L->>L: console.error (state 변경 없음)
   end`,
 
@@ -470,18 +501,21 @@ ${classDefs}
       tags: `flowchart LR
 ${classDefs}
 
-  notes["notes<br/>(NotesContext)"]:::ctx
-  allTags["allTags<br/>모든 노트의 tags를 합쳐<br/>중복 제거 · 가나다순"]:::comp
+  notes["notes<br/>(NotesStore observable)"]:::ctx
+  allTags["allTags<br/>NotesStore computed<br/>중복 제거 · 가나다순"]:::ctx
   ft["filterTags<br/>(NoteList useState)"]:::local
   active["activeTags<br/>filterTags 중 allTags에<br/>남아 있는 것만"]:::comp
   filtered["filteredNotes<br/>activeTags를 모두 가진 노트 (AND)<br/>선택이 없으면 전체"]:::comp
   bar["태그 버튼 목록"]:::comp
   clear["필터 초기화 버튼"]:::comp
   items["NoteItem 목록"]:::comp
+  stats["NoteStats<br/>전체 노트 수 · 태그 수"]:::comp
 
   notes --> allTags
   allTags --> bar
   allTags --> active
+  allTags --> stats
+  notes --> stats
   ft --> active
   active --> filtered
   notes --> filtered
