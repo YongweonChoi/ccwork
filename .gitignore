@@ -31,3 +31,4 @@ dist-ssr/
 # Claude Code 로컬 설정
 .claude/*
 !.claude/settings.json
+!.claude/skills/
