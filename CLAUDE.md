@@ -22,17 +22,18 @@ npx vitest run -t "테스트 이름"                    # 이름으로 필터
 
 - 앱: http://localhost:5173 / API: http://localhost:3001/notes
 - `npm run dev`는 `db.json`을 직접 수정한다(`--watch`). 개발/수동 테스트 중 생성·수정·삭제하면 git diff에 잡히므로 커밋 전에 확인하고, 테스트용 변경은 `git checkout -- db.json`으로 되돌린다.
-- 현재 테스트 파일은 없다(`src/test-setup.ts`에 `@testing-library/jest-dom` 설정만 존재). 테스트 설정은 `vite.config.ts`의 `test` 블록(jsdom, globals: true).
+- 현재 테스트는 `src/stores/NotesStore.test.ts`(스토어 단위 테스트)뿐이다(`src/test-setup.ts`에 `@testing-library/jest-dom` 설정). 테스트 설정은 `vite.config.ts`의 `test` 블록(jsdom, globals: true).
 
 ## 디렉토리 구조
 
 ```
 src/
-├── main.tsx / App.tsx           # 진입점 / NotesProvider 구성 + UI 선택 상태
+├── main.tsx / App.tsx           # 진입점 / NotesStore 생성·Provider 구성 + UI 선택 상태
 ├── index.css                    # Tailwind, @theme 토큰, @utility(section-label)
 ├── types/note.ts                # Note, NoteInput
 ├── api/notes.ts                 # REST 호출(fetch) + normalizeNote
-├── context/NotesContext.tsx     # NotesProvider, useNotes
+├── stores/NotesStore.ts         # MobX 스토어(notes, loading, error, CRUD)
+├── context/NotesStoreContext.tsx # NotesStoreProvider, useNotesStore
 └── components/                  # Layout, NoteList, NoteItem, NoteEditor
 ```
 
@@ -42,19 +43,19 @@ src/
 
 ## 아키텍처
 
-단방향 데이터 흐름: `types/note.ts` ← `api/notes.ts` ← `context/NotesContext.tsx` ← `components/*`
+단방향 데이터 흐름: `types/note.ts` ← `api/notes.ts` ← `stores/NotesStore.ts` ← `context/NotesStoreContext.tsx` ← `components/*`
 
 ```
 App                       [useState] selectedNoteId, isCreating
-└─ NotesProvider          [Context]  notes, loading, error, createNote/updateNote/deleteNote
+└─ NotesStoreProvider     [Context→MobX] NotesStore: notes, loading, error, allTags, createNote/updateNote/deleteNote
    └─ Layout              (onNewNote, sidebar/main 슬롯)
-      ├─ NoteList         [useState] filterTags       ← useNotes()
+      ├─ NoteList         [useState] filterTags       ← useNotesStore() (observer)
       │   └─ NoteItem × N (표시 + onSelect/onDelete 콜백 호출)
-      └─ NoteEditor       [useState] title, content, tagsInput, saving  ← useNotes()
+      └─ NoteEditor       [useState] title, content, tagsInput, saving  ← useNotesStore() (observer)
 ```
 
 - **`api/notes.ts`**: `API_URL`은 `http://localhost:3001` 하드코딩. `createdAt`/`updatedAt`은 **서버가 아니라 이 레이어에서 생성**한다. 수정은 `PATCH`. 모든 응답은 `normalizeNote`로 `tags ?? []` 보정.
-- **`NotesContext`**: 갱신은 **서버 응답 후 로컬 state 반영**(낙관적 업데이트 아님). 액션은 에러를 catch하지 않고 호출자에게 전파한다. 마운트 시 `fetchNotes()` 1회 호출, 초기 로딩 에러만 `error` state에 저장.
+- **`NotesStore`**: 갱신은 **서버 응답 후 `runInAction`으로 반영**(낙관적 업데이트 아님). 액션은 에러를 catch하지 않고 호출자에게 전파한다. `NotesStoreProvider`가 마운트 시 `fetchNotes()`를 1회 호출하고, 초기 로딩 에러만 `error`에 저장한다.
 - **`App`**: 편집 모드는 `isCreating`(신규) vs `selectedNoteId`(수정) 조합으로 결정되고, 둘 다 없으면 빈 상태 화면.
 - **흐름**: 선택은 `NoteList` → `onSelect` → `App.selectedNoteId` → `NoteEditor`가 `notes`에서 조회. 삭제는 `deleteNote` 성공 후 `onDeleted(id)`로 `App`이 선택 중이면 해제. 저장은 `createNote/updateNote` 후 `onDone`으로 `isCreating` 해제.
 
@@ -63,10 +64,24 @@ App                       [useState] selectedNoteId, isCreating
 ### 코드 구조
 
 - 함수 선언 + named export(`App`만 default). Props는 컴포넌트 위에 `interface XxxProps`로 정의(Provider의 `children`도 인라인 타입 금지).
-- 상태 위치: 서버 데이터는 `NotesContext`, 선택/생성 모드는 `App`, 폼 입력/`saving`/목록 필터는 해당 컴포넌트 로컬 `useState`. 외부 상태 라이브러리, `clsx` 같은 클래스 유틸 라이브러리를 추가하지 않는다.
-- 컴포넌트는 `useNotes()`로만 Context에 접근한다. 모든 HTTP 호출은 `api/` 함수로만 하고 컴포넌트/Context에서 `fetch`를 직접 쓰지 않는다.
+- 상태 위치: 서버 데이터는 `NotesStore`(MobX), 선택/생성 모드는 `App`, 폼 입력/`saving`/목록 필터는 해당 컴포넌트 로컬 `useState`. 상태 관리 라이브러리는 아래 "상태 관리 (MobX)"의 MobX만 허용하며, 그 외 상태 라이브러리와 `clsx` 같은 클래스 유틸 라이브러리는 추가하지 않는다.
+- 컴포넌트는 `useNotesStore()`로만 스토어에 접근한다. 모든 HTTP 호출은 `api/` 함수로만 하고 컴포넌트/Context에서 `fetch`를 직접 쓰지 않는다.
 - 비동기는 `async/await` + try/catch로 통일한다(`.then` 체인 금지). `catch (e)`의 `e`는 `unknown`이므로 `instanceof Error`로 좁힌다.
 - 입력 타입은 `NoteInput`(`Note`에서 id/타임스탬프 제외), 수정은 `Partial<NoteInput>`. Context 액션도 같은 객체 시그니처(`createNote(note)`, `updateNote(id, updates)`).
+
+### 상태 관리 (MobX)
+
+서버 데이터(전역 상태)는 MobX 스토어로 관리한다. `NotesContext`는 `NotesStore` + `NotesStoreProvider`로 전환되었고, 이후 전역 상태 변경은 이 규칙을 따른다.
+
+- **패키지**: `mobx`(현재 최신 7.x)와 `mobx-react-lite`(현재 최신 5.x, peer: `mobx ^7`, `react ^18 || ^19`). 설치 시 버전을 임의로 고정하지 말고 `npm view mobx version`으로 최신을 확인한다. 클래스 컴포넌트가 없으므로 `mobx-react`는 쓰지 않는다. API가 불확실하면 추측하지 말고 공식 문서를 확인한다.
+- **스토어 위치**: `src/stores/NotesStore.ts`(리소스 **복수** + `Store` 접미사, 클래스는 `NotesStore`). HTTP 호출은 기존처럼 `api/` 함수로만 하고 스토어에서 `fetch`를 직접 쓰지 않는다.
+- **스토어 작성**: 클래스 + `makeAutoObservable(this, {}, { autoBind: true })`를 생성자에서 호출한다(구조 분해한 액션도 `this`가 유지되도록 `autoBind` 사용). 데코레이터(`@observable` 등)는 쓰지 않는다. 필드는 observable, 메서드는 action, getter는 computed로 자동 추론되므로 `allTags` 같은 파생값은 getter로 둔다.
+- **비동기 액션**: `await` 이후의 상태 변경은 액션 컨텍스트 밖이므로 반드시 `runInAction(() => { ... })`로 감싼다. 기존 규칙대로 갱신은 **서버 응답 후 반영**(낙관적 업데이트 아님)하고, `create/update/delete` 액션은 에러를 catch하지 않고 호출자에게 전파한다(초기 로딩 에러만 `error`에 저장).
+- **컴포넌트**: 스토어를 읽는 컴포넌트는 `mobx-react-lite`의 `observer`로 감싼다(`export const NoteList = observer(function NoteList(...) {...})`, named export 유지). observable을 구조 분해해 값만 꺼내 prop으로 내리면 반응성이 끊기므로, 값은 렌더 안에서 스토어에서 읽는다.
+- **스토어 주입**: 스토어 인스턴스는 `App`(또는 Provider)에서 한 번 만들어 React Context로 내려주고, 컴포넌트는 `useNotesStore()` 같은 훅으로만 접근한다(`Provider`/`inject`는 mobx-react 7에서 제거됨). Context 값은 교체하지 않고 스토어 내부 observable만 변경한다. 훅은 Provider 밖에서 쓰면 Error를 던진다.
+- **로컬 상태 경계**: 폼 입력(`title/content/tagsInput`), `saving`, 목록 필터(`filterTags`), UI 선택 상태(`selectedNoteId/isCreating`)는 기존대로 컴포넌트 로컬 `useState`로 둔다. 스토어에 넣는 것은 여러 컴포넌트가 공유하는 서버 데이터(`notes/loading/error`와 CRUD 액션)로 한정한다.
+- **엄격 모드**: MobX 기본값(`enforceActions: "observed"`)을 유지하고 `configure`로 끄지 않는다. 스토어 밖에서 observable을 직접 수정하지 않는다(액션 메서드만 호출).
+- **테스트**: 스토어는 컴포넌트 없이 클래스 단위로 테스트한다(`NotesStore.test.ts`, `api/`는 mock). 컴포넌트 테스트는 테스트용 스토어를 Provider로 주입한다.
 
 ### 에러 처리 / 사용자 피드백
 
@@ -77,7 +92,7 @@ App                       [useState] selectedNoteId, isCreating
 
 - 컴포넌트 내부 핸들러는 `handleXxx`, props 콜백은 `onXxx`(`onXxx={handleXxx}`로 연결). boolean은 `isXxx`.
 - 생성/수정/삭제는 API와 Context 모두 `create/update/delete` + `Note`로 통일한다(`add/edit/remove` 금지). 조회만 `fetchNotes`.
-- 파일명: 컴포넌트/Context는 PascalCase, 타입 파일은 엔티티 **단수**(`types/note.ts`), API·Context는 리소스 **복수**(`api/notes.ts`, `NotesContext.tsx`). 타입명은 `XxxProps`, `XxxContextType`.
+- 파일명: 컴포넌트/Context는 PascalCase, 타입 파일은 엔티티 **단수**(`types/note.ts`), API·스토어는 리소스 **복수**(`api/notes.ts`, `NotesStore.ts`), Context는 `NotesStoreContext.tsx`. 타입명은 `XxxProps`, `XxxContextType`.
 
 ### 태그
 
@@ -98,5 +113,5 @@ App                       [useState] selectedNoteId, isCreating
 ## 도구 설정
 
 - `tsc`가 `strict`, `noUnusedLocals`, `noUnusedParameters`로 동작하며 `npm run build`가 먼저 실행하므로, 미사용 변수가 있으면 빌드가 실패한다. 포맷은 `.prettierrc`(작은따옴표, 세미콜론, `printWidth: 100`)를 따른다.
-- ESLint의 `react-refresh/only-export-components` 경고는 `NotesContext.tsx`(Provider와 훅 동시 export)의 현행 구조로 인한 것이며 의도된 상태다.
+- ESLint의 `react-refresh/only-export-components` 경고는 `NotesStoreContext.tsx`(Provider와 훅 동시 export)의 현행 구조로 인한 것이며 의도된 상태다.
 - Windows 11 + PowerShell 환경이다. 경로/명령은 PowerShell 기준으로 안내한다.
