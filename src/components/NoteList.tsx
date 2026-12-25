@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNotes } from '../context/NotesContext';
 import { NoteItem } from './NoteItem';
 
@@ -9,6 +10,18 @@ interface NoteListProps {
 
 export function NoteList({ selectedNoteId, onSelect, onDeleted }: NoteListProps) {
   const { notes, loading, error, deleteNote } = useNotes();
+  const [filterTag, setFilterTag] = useState<string | null>(null);
+
+  // 전체 노트의 태그 목록 (중복 제거, 가나다순)
+  const allTags = [...new Set(notes.flatMap((note) => note.tags))].sort();
+  // 필터 중이던 태그가 수정/삭제로 사라지면 필터를 해제한 것으로 취급
+  const activeTag = filterTag !== null && allTags.includes(filterTag) ? filterTag : null;
+  const filteredNotes =
+    activeTag === null ? notes : notes.filter((note) => note.tags.includes(activeTag));
+
+  const handleToggleTag = (tag: string) => {
+    setFilterTag(tag === activeTag ? null : tag);
+  };
 
   const handleDelete = async (id: string) => {
     try {
@@ -40,9 +53,26 @@ export function NoteList({ selectedNoteId, onSelect, onDeleted }: NoteListProps)
   return (
     <>
       <p className="section-label px-1 pb-1">
-        노트 {notes.length}개
+        노트 {filteredNotes.length}개
       </p>
-      {notes.map((note) => (
+      {allTags.length > 0 && (
+        <div className="flex flex-wrap gap-1 px-1 pb-1">
+          {allTags.map((tag) => (
+            <button
+              key={tag}
+              onClick={() => handleToggleTag(tag)}
+              className={`text-2xs px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
+                tag === activeTag
+                  ? 'bg-foreground text-card border-foreground'
+                  : 'bg-card text-muted-foreground border-border hover:border-foreground'
+              }`}
+            >
+              #{tag}
+            </button>
+          ))}
+        </div>
+      )}
+      {filteredNotes.map((note) => (
         <NoteItem
           key={note.id}
           note={note}
