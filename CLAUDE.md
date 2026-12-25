@@ -37,6 +37,7 @@ src/
 ```
 
 - 루트 설정: `db.json`, `vite.config.ts`(vitest 포함), `eslint.config.js`, `.prettierrc`, `tsconfig*.json`.
+- `docs/architecture/index.html`: Mermaid 아키텍처 시각화(의존성·컴포넌트 트리·상태 흐름·시퀀스). 브라우저로 열어 확인하며(CDN 사용, 인터넷 필요), 구조가 바뀌면 `/mermaid-diagram` 스킬(`.claude/skills/mermaid-diagram`)로 갱신한다.
 - 위치 규칙: 타입은 `types/`, HTTP 호출은 `api/`, 전역 상태는 `context/`, UI는 `components/`. 테스트는 대상 파일 옆(`NoteItem.test.tsx`). `hooks/`, `utils/` 등은 필요할 때만 만든다.
 
 ## 아키텍처
