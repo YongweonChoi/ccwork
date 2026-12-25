@@ -32,3 +32,6 @@ dist-ssr/
 .claude/*
 !.claude/settings.json
 !.claude/skills/
+!.claude/rules/
+!.claude/hooks/
+!.claude/agents/
