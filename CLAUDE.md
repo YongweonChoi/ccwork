@@ -116,6 +116,7 @@ App                       [useState] selectedNoteId, isCreating
 
 ### UI / 스타일
 
+- **스킬 기반 디자인 작업(필수)**: 스타일·UI를 만들거나 바꾸는 모든 작업(새 컴포넌트, 클래스·색·간격 변경, `index.css` 토큰 추가 포함)은 **먼저 `design-system` 스킬을 호출**하고 그 절차를 따른다. 편집 후 hook(`.claude/hooks/check-design.mjs`)이 위반을 알리면 같은 턴에 수정한다. 기능 구현 중 클래스를 함께 바꾸는 경우에도 같다.
 - **디자인 시스템 필수 참조**: 스타일·UI 작업은 `docs/design-system/`(진입점 `README.md`의 작업별 색인)를 따른다. 규칙은 `.claude/rules/design-*.md`(경로별 자동 로드), `design-system` 스킬, 편집 후 hook(`.claude/hooks/check-design.mjs`), `design-reviewer` 에이전트가 보조한다. 문서와 현행 코드가 충돌하거나 값이 없으면(`open-questions.md`) 임의로 정하지 말고 사용자에게 확인한다.
 - UI 문구는 한국어, 날짜는 `toLocaleDateString('ko-KR')`. `Note.id`는 `string`(json-server가 랜덤 문자열 부여, 숫자로 가정 금지).
 - Tailwind CSS v4(`tailwind.config` 없음). 색상·간격·폰트·글자 크기 등 디자인 값은 `src/index.css`의 `@theme` 토큰만 사용한다(토큰 목록은 `docs/design-system/tailwind-mapping.md`). `shadow-[...rgba]`, `text-[10px]`, 인라인 `style` 같은 임의값은 금지이며, 값이 없으면 `@theme`에 토큰을 먼저 추가한다. 반복되는 클래스 묶음은 `@utility`로 정의한다(`section-label`, `btn-primary`, `ghost-border`).
