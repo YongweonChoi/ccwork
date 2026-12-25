@@ -24,6 +24,15 @@ npx vitest run -t "테스트 이름"                    # 이름으로 필터
 - `npm run dev`는 `db.json`을 직접 수정한다(`--watch`). 개발/수동 테스트 중 생성·수정·삭제하면 git diff에 잡히므로 커밋 전에 확인하고, 테스트용 변경은 `git checkout -- db.json`으로 되돌린다.
 - 현재 테스트는 `src/stores/NotesStore.test.ts`(스토어 단위 테스트)뿐이다(`src/test-setup.ts`에 `@testing-library/jest-dom` 설정). 테스트 설정은 `vite.config.ts`의 `test` 블록(jsdom, globals: true).
 
+## 커밋 규칙 (요약)
+
+commitlint가 `commit-msg` hook에서 강제한다(상세는 하단 "Git hook (husky)").
+
+- 형식: `type: 한국어 제목` — type은 `feat|fix|refactor|test|docs|chore`만 허용.
+- **제목 + 본문 필수**: 제목 아래 빈 줄 후 본문 1줄 이상. `Co-Authored-By`만으로는 본문으로 인정되지 않는다.
+- 커밋: `git commit -m "feat: 제목" -m "본문"` (본문은 두 번째 `-m`). 커밋은 요청이 있을 때만 하고, 무관한 변경은 섞지 않는다.
+- hook 우회(`--no-verify`) 금지.
+
 ## 디렉토리 구조
 
 ```
