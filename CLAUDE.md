@@ -115,3 +115,18 @@ App                       [useState] selectedNoteId, isCreating
 - `tsc`가 `strict`, `noUnusedLocals`, `noUnusedParameters`로 동작하며 `npm run build`가 먼저 실행하므로, 미사용 변수가 있으면 빌드가 실패한다. 포맷은 `.prettierrc`(작은따옴표, 세미콜론, `printWidth: 100`)를 따른다.
 - ESLint의 `react-refresh/only-export-components` 경고는 `NotesStoreContext.tsx`(Provider와 훅 동시 export)의 현행 구조로 인한 것이며 의도된 상태다.
 - Windows 11 + PowerShell 환경이다. 경로/명령은 PowerShell 기준으로 안내한다.
+
+### Git hook (husky)
+
+`husky`(v9) + `lint-staged` + `commitlint`로 커밋 전에 코드와 메시지를 검사한다. `npm install` 시 `prepare` 스크립트(`husky`)가 `core.hooksPath`(`.husky/_`)를 자동 설정한다.
+
+- **`.husky/pre-commit`**: `npx lint-staged`. 스테이징된 파일에만 실행한다(`package.json`의 `lint-staged` 블록).
+  - `*.{ts,tsx}` → `eslint --fix`, `prettier --write`
+  - `*.{json,css,md,html}` → `prettier --write`
+  - ESLint 에러가 있으면 커밋이 막히고 변경은 원상 복구된다. `db.json`은 `.prettierignore`로 포맷 대상에서 제외한다.
+- **`.husky/commit-msg`**: `npx --no -- commitlint --edit $1`. 규칙은 `commitlint.config.mjs`에 둔다.
+  - 형식은 `type: 한국어 제목`이며, type은 `feat|fix|refactor|test|docs|chore`만 허용한다.
+  - **제목과 본문이 필수**이다. 제목 아래 빈 줄을 두고 본문을 1줄 이상 쓴다. `Co-Authored-By` 같은 푸터만으로는 본문으로 인정되지 않는다.
+  - 예: `git commit -m "feat: 노트 검색 추가" -m "제목·태그 필터를 함께 적용"`
+- hook 파일(`.husky/*`)은 **LF 줄바꿈**을 유지한다(CRLF면 Git Bash에서 실패할 수 있음). `--no-verify`로 hook을 우회하지 않는다.
+- hook 변경 후에는 실제 커밋 대신 `sh .husky/commit-msg <메시지 파일>`로 검사해 본다. 규칙을 바꿀 때는 통과/거부 케이스를 모두 확인한다.
