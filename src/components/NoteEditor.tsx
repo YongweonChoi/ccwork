@@ -1,20 +1,13 @@
 import { useState, useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useNotesStore } from '../context/NotesStoreContext';
+import { TagInput } from './TagInput';
+import { addTags } from '../utils/tags';
 
 interface NoteEditorProps {
   selectedNoteId: string | null;
   isCreating: boolean;
   onDone: () => void;
-}
-
-// 쉼표로 구분한 입력을 태그 배열로 변환 (공백 제거, 빈 값/중복 제거)
-function parseTags(input: string): string[] {
-  const tags = input
-    .split(',')
-    .map((tag) => tag.trim())
-    .filter((tag) => tag.length > 0);
-  return [...new Set(tags)];
 }
 
 export const NoteEditor = observer(function NoteEditor({
@@ -25,7 +18,9 @@ export const NoteEditor = observer(function NoteEditor({
   const { notes, createNote, updateNote } = useNotesStore();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [tagsInput, setTagsInput] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState('');
+  const [tagError, setTagError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const selectedNote = notes.find((n) => n.id === selectedNoteId);
@@ -35,13 +30,49 @@ export const NoteEditor = observer(function NoteEditor({
     if (selectedNote) {
       setTitle(selectedNote.title);
       setContent(selectedNote.content);
-      setTagsInput(selectedNote.tags.join(', '));
+      setTags(selectedNote.tags);
     } else if (isCreating) {
       setTitle('');
       setContent('');
-      setTagsInput('');
+      setTags([]);
     }
+    setTagDraft('');
+    setTagError(null);
   }, [selectedNoteId, isCreating]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 입력값을 태그로 확정한다. 거부된 값은 입력창에 남겨 고칠 수 있게 한다.
+  const commitTagDraft = (raw: string) => {
+    const result = addTags(tags, raw);
+    setTags(result.tags);
+    setTagDraft(result.rejected.join(', '));
+    setTagError(result.error);
+  };
+
+  const handleTagDraftChange = (value: string) => {
+    setTagError(null);
+    // 쉼표를 입력하거나 쉼표가 든 값을 붙여 넣으면 바로 태그로 나눈다
+    if (value.includes(',')) {
+      commitTagDraft(value);
+    } else {
+      setTagDraft(value);
+    }
+  };
+
+  const handleSubmitTagDraft = () => {
+    // 빈 값/공백만 입력하면 아무 일도 하지 않는다
+    if (tagDraft.trim() === '') return;
+    commitTagDraft(tagDraft);
+  };
+
+  const handleRemoveTag = (tag: string) => {
+    setTagError(null);
+    setTags(tags.filter((t) => t !== tag));
+  };
+
+  const handleRemoveLastTag = () => {
+    setTagError(null);
+    setTags(tags.slice(0, -1));
+  };
 
   const handleSave = async () => {
     if (!title.trim()) {
@@ -49,13 +80,25 @@ export const NoteEditor = observer(function NoteEditor({
       return;
     }
 
+    // 입력창에 남은 값도 태그로 확정한다. 규칙에 걸리면 저장하지 않고 안내만 표시한다.
+    let savedTags = tags;
+    if (tagDraft.trim() !== '') {
+      const result = addTags(tags, tagDraft);
+      if (result.error) {
+        setTags(result.tags);
+        setTagDraft(result.rejected.join(', '));
+        setTagError(result.error);
+        return;
+      }
+      savedTags = result.tags;
+    }
+
     setSaving(true);
     try {
-      const tags = parseTags(tagsInput);
       if (isCreating) {
-        await createNote({ title, content, tags });
+        await createNote({ title, content, tags: savedTags });
       } else if (selectedNoteId) {
-        await updateNote(selectedNoteId, { title, content, tags });
+        await updateNote(selectedNoteId, { title, content, tags: savedTags });
       }
       onDone();
     } catch (e) {
@@ -87,6 +130,7 @@ export const NoteEditor = observer(function NoteEditor({
         type="text"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
+        aria-label="제목"
         placeholder="제목"
         className="w-full text-headline-md font-bold text-on-surface bg-transparent border-none outline-none placeholder:text-on-surface-variant/50 mb-rhythm"
       />
@@ -95,6 +139,7 @@ export const NoteEditor = observer(function NoteEditor({
       <textarea
         value={content}
         onChange={(e) => setContent(e.target.value)}
+        aria-label="내용"
         placeholder="내용을 입력하세요..."
         rows={14}
         className="w-full text-base text-on-surface-variant bg-transparent border-none outline-none resize-none placeholder:text-on-surface-variant/50 leading-relaxed"
@@ -104,13 +149,15 @@ export const NoteEditor = observer(function NoteEditor({
       <label htmlFor="note-tags" className="section-label block mt-rhythm mb-1">
         태그
       </label>
-      <input
+      <TagInput
         id="note-tags"
-        type="text"
-        value={tagsInput}
-        onChange={(e) => setTagsInput(e.target.value)}
-        placeholder="쉼표로 구분"
-        className="ghost-border w-full text-sm text-on-surface bg-surface-container-lowest rounded-md px-3 py-2 outline-none placeholder:text-on-surface-variant/50"
+        tags={tags}
+        draft={tagDraft}
+        error={tagError}
+        onDraftChange={handleTagDraftChange}
+        onSubmitDraft={handleSubmitTagDraft}
+        onRemoveTag={handleRemoveTag}
+        onRemoveLast={handleRemoveLastTag}
       />
 
       {/* 버튼 영역: 구분선 대신 여백 */}

@@ -89,7 +89,7 @@ App                       [useState] selectedNoteId, isCreating
 - **비동기 액션**: `await` 이후의 상태 변경은 액션 컨텍스트 밖이므로 반드시 `runInAction(() => { ... })`로 감싼다. 기존 규칙대로 갱신은 **서버 응답 후 반영**(낙관적 업데이트 아님)하고, `create/update/delete` 액션은 에러를 catch하지 않고 호출자에게 전파한다(초기 로딩 에러만 `error`에 저장).
 - **컴포넌트**: 스토어를 읽는 컴포넌트는 `mobx-react-lite`의 `observer`로 감싼다(`export const NoteList = observer(function NoteList(...) {...})`, named export 유지). observable을 구조 분해해 값만 꺼내 prop으로 내리면 반응성이 끊기므로, 값은 렌더 안에서 스토어에서 읽는다.
 - **스토어 주입**: 스토어 인스턴스는 `App`(또는 Provider)에서 한 번 만들어 React Context로 내려주고, 컴포넌트는 `useNotesStore()` 같은 훅으로만 접근한다(`Provider`/`inject`는 mobx-react 7에서 제거됨). Context 값은 교체하지 않고 스토어 내부 observable만 변경한다. 훅은 Provider 밖에서 쓰면 Error를 던진다.
-- **로컬 상태 경계**: 폼 입력(`title/content/tagsInput`), `saving`, 목록 필터(`filterTags`), UI 선택 상태(`selectedNoteId/isCreating`)는 기존대로 컴포넌트 로컬 `useState`로 둔다. 스토어에 넣는 것은 여러 컴포넌트가 공유하는 서버 데이터(`notes/loading/error`와 CRUD 액션)로 한정한다.
+- **로컬 상태 경계**: 폼 입력(`title/content/tags`와 태그 입력 중인 값), `saving`, 목록 필터(`filterTags`), UI 선택 상태(`selectedNoteId/isCreating`)는 기존대로 컴포넌트 로컬 `useState`로 둔다. 스토어에 넣는 것은 여러 컴포넌트가 공유하는 서버 데이터(`notes/loading/error`와 CRUD 액션)로 한정한다.
 - **엄격 모드**: MobX 기본값(`enforceActions: "observed"`)을 유지하고 `configure`로 끄지 않는다. 스토어 밖에서 observable을 직접 수정하지 않는다(액션 메서드만 호출).
 - **테스트**: 스토어는 컴포넌트 없이 클래스 단위로 테스트한다(`NotesStore.test.ts`, `api/`는 mock). 컴포넌트 테스트는 테스트용 스토어를 Provider로 주입한다.
 
@@ -107,12 +107,13 @@ App                       [useState] selectedNoteId, isCreating
 ### 태그
 
 - `Note.tags: string[]`. 태그 도입 전 노트는 `db.json`에 필드가 없으므로 **API 레이어에서 기본값을 보정**한다(새 필드도 동일). `db.json` 데이터를 일괄 수정하지 않는다.
-- 입력은 쉼표 구분 텍스트를 `parseTags`(trim, 빈 값/중복 제거)로 배열화한다.
+- 입력은 칩 입력(`TagInput`)이다. Enter/쉼표로 한 개씩 추가하고 x 버튼·빈 입력창의 Backspace로 삭제한다. 규칙(trim, 빈 값 무시, 대소문자 구분, 노트 내 중복 불허, 20자 이하)은 순수 함수 `utils/tags.ts`의 `addTags`가 맡는다.
+- 칩 목록(`tags`)·입력 중인 값·안내 문구는 `NoteEditor` 로컬 `useState`이며, [저장] 때 입력창에 남은 값까지 확정해 `createNote/updateNote`에 일괄 반영한다(즉시 저장 아님). 상세는 `docs/features/tag/`.
 - 필터(`NoteList`)는 여러 태그를 동시에 선택하고 **모두 가진 노트만** 보여준다(AND). 같은 태그 재클릭/"필터 초기화"로 해제하며, 수정·삭제로 사라진 태그는 `activeTags`에서 자동 제외된다. 결과가 0개면 안내 문구를 표시한다.
 
 ### NoteEditor 폼 동기화
 
-선택 노트가 바뀔 때 `useEffect`로 `title/content/tagsInput`을 채운다. 의존성 배열에서 `selectedNote`를 빼고 `eslint-disable-line react-hooks/exhaustive-deps`로 억제했으므로, 수정 시 의도(노트 전환 시에만 리셋)를 깨지 않는다.
+선택 노트가 바뀔 때 `useEffect`로 `title/content/tags`를 채우고 태그 입력값·안내 문구를 비운다. 의존성 배열에서 `selectedNote`를 빼고 `eslint-disable-line react-hooks/exhaustive-deps`로 억제했으므로, 수정 시 의도(노트 전환 시에만 리셋)를 깨지 않는다.
 
 ### UI / 스타일
 

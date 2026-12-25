@@ -20,12 +20,13 @@
 
 ## 2. `@utility`
 
-| 유틸리티        | 내용                                                                             | 상태   |
-| --------------- | -------------------------------------------------------------------------------- | ------ |
-| `btn-primary`   | `tertiary` → `tertiary-container` 그라데이션(135deg 가정) + `on-tertiary` 텍스트 | 구현   |
-| `ghost-border`  | `outline-variant` 15% 1px 테두리, 포커스 시 `tertiary`                           | 구현   |
-| `section-label` | `label-md`(0.75rem, 대문자, `tracking-wider`)                                    | 구현   |
-| `glass`         | `surface` 80% 배경 + `backdrop-filter: blur(12px)`                               | 미구현 |
+| 유틸리티        | 내용                                                                                      | 상태   |
+| --------------- | ----------------------------------------------------------------------------------------- | ------ |
+| `btn-primary`   | `tertiary` → `tertiary-container` 그라데이션(135deg 가정) + `on-tertiary` 텍스트          | 구현   |
+| `ghost-border`  | `outline-variant` 15% 1px 테두리, 포커스 시 `tertiary`                                    | 구현   |
+| `section-label` | `label-md`(0.75rem, 대문자, `tracking-wider`)                                             | 구현   |
+| `tag-chip`      | 편집 화면 태그 칩: `surface-container-highest` 배경, `on-surface-variant`, `rounded-full` | 구현   |
+| `glass`         | `surface` 80% 배경 + `backdrop-filter: blur(12px)`                                        | 미구현 |
 
 ## 3. 삭제된 옛 토큰 (사용 금지, N12)
 

@@ -7,7 +7,7 @@
 
 ## 구현 현황
 
-- 태그 입력: `ghost-border bg-surface-container-lowest rounded-md` + `<label className="section-label block mb-1">`.
+- 태그 입력(칩 입력): 칩과 입력창을 감싼 래퍼에 `ghost-border focus-within:border-tertiary bg-surface-container-lowest rounded-md`를 둔다(내부 `input`은 테두리 없음, 포커스 전환은 래퍼 기준). 라벨은 `<label className="section-label block mb-1">`.
 - 제목·본문은 카드 안에서 테두리 없이 쓰는 인라인 입력이다(`border-none outline-none`). 원문에 이 형태의 규정은 없다.
 
 관련 규칙: D8, D10, N9 ([do](../rules/do.md), [dont](../rules/dont.md))
