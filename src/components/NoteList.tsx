@@ -10,17 +10,26 @@ interface NoteListProps {
 
 export function NoteList({ selectedNoteId, onSelect, onDeleted }: NoteListProps) {
   const { notes, loading, error, deleteNote } = useNotes();
-  const [filterTag, setFilterTag] = useState<string | null>(null);
+  const [filterTags, setFilterTags] = useState<string[]>([]);
 
   // 전체 노트의 태그 목록 (중복 제거, 가나다순)
   const allTags = [...new Set(notes.flatMap((note) => note.tags))].sort();
-  // 필터 중이던 태그가 수정/삭제로 사라지면 필터를 해제한 것으로 취급
-  const activeTag = filterTag !== null && allTags.includes(filterTag) ? filterTag : null;
+  // 필터 중이던 태그가 수정/삭제로 사라지면 해당 태그는 해제한 것으로 취급
+  const activeTags = filterTags.filter((tag) => allTags.includes(tag));
+  // 선택한 태그를 모두 가진 노트만 표시 (AND 조건)
   const filteredNotes =
-    activeTag === null ? notes : notes.filter((note) => note.tags.includes(activeTag));
+    activeTags.length === 0
+      ? notes
+      : notes.filter((note) => activeTags.every((tag) => note.tags.includes(tag)));
 
   const handleToggleTag = (tag: string) => {
-    setFilterTag(tag === activeTag ? null : tag);
+    setFilterTags(
+      activeTags.includes(tag) ? activeTags.filter((t) => t !== tag) : [...activeTags, tag],
+    );
+  };
+
+  const handleClearTags = () => {
+    setFilterTags([]);
   };
 
   const handleDelete = async (id: string) => {
@@ -52,9 +61,17 @@ export function NoteList({ selectedNoteId, onSelect, onDeleted }: NoteListProps)
 
   return (
     <>
-      <p className="section-label px-1 pb-1">
-        노트 {filteredNotes.length}개
-      </p>
+      <div className="flex items-center justify-between px-1 pb-1">
+        <p className="section-label">노트 {filteredNotes.length}개</p>
+        {activeTags.length > 0 && (
+          <button
+            onClick={handleClearTags}
+            className="text-2xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          >
+            필터 초기화
+          </button>
+        )}
+      </div>
       {allTags.length > 0 && (
         <div className="flex flex-wrap gap-1 px-1 pb-1">
           {allTags.map((tag) => (
@@ -62,7 +79,7 @@ export function NoteList({ selectedNoteId, onSelect, onDeleted }: NoteListProps)
               key={tag}
               onClick={() => handleToggleTag(tag)}
               className={`text-2xs px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
-                tag === activeTag
+                activeTags.includes(tag)
                   ? 'bg-foreground text-card border-foreground'
                   : 'bg-card text-muted-foreground border-border hover:border-foreground'
               }`}
@@ -71,6 +88,11 @@ export function NoteList({ selectedNoteId, onSelect, onDeleted }: NoteListProps)
             </button>
           ))}
         </div>
+      )}
+      {filteredNotes.length === 0 && (
+        <p className="text-sm text-muted-foreground text-center py-8">
+          선택한 태그를 모두 가진 노트가 없습니다
+        </p>
       )}
       {filteredNotes.map((note) => (
         <NoteItem
