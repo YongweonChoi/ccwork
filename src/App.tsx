@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { NotesProvider } from './context/NotesContext';
+import { NotesStore } from './stores/NotesStore';
+import { NotesStoreProvider } from './context/NotesStoreContext';
 import { Layout } from './components/Layout';
 import { NoteList } from './components/NoteList';
 import { NoteEditor } from './components/NoteEditor';
@@ -7,6 +8,7 @@ import { NoteEditor } from './components/NoteEditor';
 function App() {
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [notesStore] = useState(() => new NotesStore());
 
   const handleSelectNote = (id: string) => {
     setSelectedNoteId(id);
@@ -29,7 +31,7 @@ function App() {
   };
 
   return (
-    <NotesProvider>
+    <NotesStoreProvider store={notesStore}>
       <Layout
         onNewNote={handleNewNote}
         sidebar={
@@ -47,7 +49,7 @@ function App() {
           />
         }
       />
-    </NotesProvider>
+    </NotesStoreProvider>
   );
 }
 

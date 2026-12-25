@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNotes } from '../context/NotesContext';
+import { observer } from 'mobx-react-lite';
+import { useNotesStore } from '../context/NotesStoreContext';
 
 interface NoteEditorProps {
   selectedNoteId: string | null;
@@ -16,8 +17,12 @@ function parseTags(input: string): string[] {
   return [...new Set(tags)];
 }
 
-export function NoteEditor({ selectedNoteId, isCreating, onDone }: NoteEditorProps) {
-  const { notes, createNote, updateNote } = useNotes();
+export const NoteEditor = observer(function NoteEditor({
+  selectedNoteId,
+  isCreating,
+  onDone,
+}: NoteEditorProps) {
+  const { notes, createNote, updateNote } = useNotesStore();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [tagsInput, setTagsInput] = useState('');
@@ -129,4 +134,4 @@ export function NoteEditor({ selectedNoteId, isCreating, onDone }: NoteEditorPro
       </div>
     </div>
   );
-}
+});

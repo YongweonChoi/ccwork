@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNotes } from '../context/NotesContext';
+import { observer } from 'mobx-react-lite';
+import { useNotesStore } from '../context/NotesStoreContext';
 import { NoteItem } from './NoteItem';
 
 interface NoteListProps {
@@ -8,12 +9,14 @@ interface NoteListProps {
   onDeleted: (id: string) => void;
 }
 
-export function NoteList({ selectedNoteId, onSelect, onDeleted }: NoteListProps) {
-  const { notes, loading, error, deleteNote } = useNotes();
+export const NoteList = observer(function NoteList({
+  selectedNoteId,
+  onSelect,
+  onDeleted,
+}: NoteListProps) {
+  const { notes, loading, error, allTags, deleteNote } = useNotesStore();
   const [filterTags, setFilterTags] = useState<string[]>([]);
 
-  // 전체 노트의 태그 목록 (중복 제거, 가나다순)
-  const allTags = [...new Set(notes.flatMap((note) => note.tags))].sort();
   // 필터 중이던 태그가 수정/삭제로 사라지면 해당 태그는 해제한 것으로 취급
   const activeTags = filterTags.filter((tag) => allTags.includes(tag));
   // 선택한 태그를 모두 가진 노트만 표시 (AND 조건)
@@ -105,4 +108,4 @@ export function NoteList({ selectedNoteId, onSelect, onDeleted }: NoteListProps)
       ))}
     </>
   );
-}
+});
