@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NoteEditor } from './NoteEditor';
 import { NotesStore } from '../stores/NotesStore';
@@ -169,6 +169,19 @@ describe('NoteEditor 태그 칩 입력', () => {
     expect(screen.getByText('#b')).toBeInTheDocument();
   });
 
+  it('가운데 칩을 삭제해도 나머지 칩의 순서가 유지되고 저장에도 반영된다', async () => {
+    await renderEditor([makeNote('1', ['a', 'b', 'c'])], { selectedNoteId: '1' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'b 태그 삭제' }));
+
+    const chips = screen.getAllByText(/^#[a-c]/).map((el) => el.textContent);
+    expect(chips).toEqual(['#a×', '#c×']);
+
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(api.updateNote).toHaveBeenCalledWith('1', expect.objectContaining({ tags: ['a', 'c'] }));
+  });
+
   it('입력창이 비었을 때 Backspace로 마지막 칩을 삭제한다', async () => {
     const { tagInput } = await renderEditor([makeNote('1', ['a', 'b'])], { selectedNoteId: '1' });
 
@@ -266,6 +279,185 @@ describe('NoteEditor 태그 칩 입력', () => {
 
     expect(api.updateNote).toHaveBeenCalledTimes(2);
     expect(onDone).toHaveBeenCalled();
+  });
+
+  // ---- 이슈 3: 중복 안내 ----
+  it('공백이 섞인 중복 값도 정규화 후 중복으로 거부하고 alert를 쓰지 않는다', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    const { tagInput } = await renderEditor([makeNote('1', ['React'])], { selectedNoteId: '1' });
+
+    await userEvent.type(tagInput(), '  React {Enter}');
+
+    expect(screen.getAllByText('#React')).toHaveLength(1);
+    expect(screen.getByRole('alert')).toHaveTextContent('이미 추가된 태그입니다');
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  // ---- 이슈 4: 쉼표·붙여넣기 ----
+  it('붙여 넣은 값의 빈 조각은 무시하고 유효한 태그만 추가한다', async () => {
+    const { tagInput } = await renderEditor([], { isCreating: true });
+
+    await userEvent.click(tagInput());
+    await userEvent.paste('a,, ,b');
+
+    expect(screen.getByText('#a')).toBeInTheDocument();
+    expect(screen.getByText('#b')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /태그 삭제/ })).toHaveLength(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('붙여 넣은 값 중 중복만 입력창에 남기고 나머지는 추가한다', async () => {
+    const { tagInput } = await renderEditor([makeNote('1', ['a'])], { selectedNoteId: '1' });
+
+    await userEvent.click(tagInput());
+    await userEvent.paste('a, b');
+
+    expect(screen.getByText('#b')).toBeInTheDocument();
+    expect(screen.getAllByText('#a')).toHaveLength(1);
+    expect(tagInput()).toHaveValue('a');
+    expect(screen.getByRole('alert')).toHaveTextContent('이미 추가된 태그입니다');
+  });
+
+  // ---- 이슈 6: Backspace ----
+  it('입력창에 글자가 있으면 Backspace는 글자만 지우고 칩은 유지한다', async () => {
+    const { tagInput } = await renderEditor([makeNote('1', ['a'])], { selectedNoteId: '1' });
+
+    await userEvent.type(tagInput(), 'xy{Backspace}');
+
+    expect(tagInput()).toHaveValue('x');
+    expect(screen.getByText('#a')).toBeInTheDocument();
+  });
+
+  it('칩이 없을 때 Backspace를 눌러도 오류 없이 아무 변화가 없다', async () => {
+    const { tagInput } = await renderEditor([], { isCreating: true });
+
+    await userEvent.type(tagInput(), '{Backspace}');
+
+    expect(screen.queryByRole('button', { name: /태그 삭제/ })).not.toBeInTheDocument();
+    expect(tagInput()).toHaveValue('');
+  });
+
+  it('Backspace로 마지막 칩까지 지운 뒤 저장하면 tags가 빈 배열이다', async () => {
+    const { tagInput } = await renderEditor([makeNote('1', ['a'])], { selectedNoteId: '1' });
+
+    await userEvent.type(tagInput(), '{Backspace}');
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(api.updateNote).toHaveBeenCalledWith('1', expect.objectContaining({ tags: [] }));
+  });
+
+  // ---- 이슈 7: IME ----
+  it('조합 중 Enter는 무시하고, 조합이 끝난 Enter만 한 번 추가한다', async () => {
+    const { tagInput } = await renderEditor([], { isCreating: true });
+
+    await userEvent.type(tagInput(), '리액트');
+    fireEvent.keyDown(tagInput(), { key: 'Enter', isComposing: true });
+
+    expect(screen.queryByRole('button', { name: /태그 삭제/ })).not.toBeInTheDocument();
+    expect(tagInput()).toHaveValue('리액트');
+
+    await userEvent.type(tagInput(), '{Enter}');
+
+    expect(screen.getAllByText('#리액트')).toHaveLength(1);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  // ---- 이슈 8: 저장 시 잔여 값 ----
+  it('입력창에 남은 값이 중복이면 저장을 막고 값은 입력창에 유지한다', async () => {
+    const { tagInput } = await renderEditor([makeNote('1', ['a'])], { selectedNoteId: '1' });
+
+    await userEvent.type(tagInput(), 'a');
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(tagInput()).toHaveValue('a');
+  });
+
+  it('입력창에 공백만 남아 있으면 무시하고 칩 목록 그대로 저장한다', async () => {
+    const { tagInput } = await renderEditor([makeNote('1', ['a'])], { selectedNoteId: '1' });
+
+    await userEvent.type(tagInput(), '   ');
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(api.updateNote).toHaveBeenCalledWith('1', expect.objectContaining({ tags: ['a'] }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  // ---- 이슈 9: 저장 중·실패 ----
+  it('저장 중에는 저장 버튼이 비활성화되고 끝나면 다시 활성화된다', async () => {
+    let resolveSave!: (note: Note) => void;
+    vi.mocked(api.updateNote).mockReturnValue(
+      new Promise<Note>((resolve) => {
+        resolveSave = resolve;
+      }),
+    );
+    await renderEditor([makeNote('1', ['a'])], { selectedNoteId: '1' });
+
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(screen.getByRole('button', { name: '저장 중...' })).toBeDisabled();
+
+    await act(async () => {
+      resolveSave(makeNote('1', ['a']));
+    });
+
+    expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
+  });
+
+  it('저장에 실패하면 console.error로만 알리고 입력창 값도 유지한다', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(api.updateNote).mockRejectedValueOnce(new Error('노트를 수정하지 못했습니다'));
+    const { tagInput } = await renderEditor([makeNote('1', ['a'])], { selectedNoteId: '1' });
+
+    await userEvent.type(tagInput(), 'b');
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(errorSpy).toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
+  });
+
+  // ---- 이슈 10: 노트 전환 ----
+  it('노트를 전환하면 안내 문구도 지운다', async () => {
+    const { tagInput, rerenderWith } = await renderEditor(
+      [makeNote('1', ['a']), makeNote('2', ['x'])],
+      { selectedNoteId: '1' },
+    );
+    await userEvent.type(tagInput(), 'a{Enter}');
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    rerenderWith('2');
+
+    expect(await screen.findByText('#x')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('저장하지 않고 노트를 오가면 서버에 저장된 tags로 돌아온다', async () => {
+    const { tagInput, rerenderWith } = await renderEditor(
+      [makeNote('1', ['a']), makeNote('2', ['x'])],
+      { selectedNoteId: '1' },
+    );
+    await userEvent.type(tagInput(), 'b{Enter}');
+    expect(screen.getByText('#b')).toBeInTheDocument();
+
+    rerenderWith('2');
+    expect(await screen.findByText('#x')).toBeInTheDocument();
+    rerenderWith('1');
+
+    expect(await screen.findByText('#a')).toBeInTheDocument();
+    expect(screen.queryByText('#b')).not.toBeInTheDocument();
+  });
+
+  it('편집 중 새 노트 작성으로 들어가면 칩 목록이 비어 있다', async () => {
+    const { rerenderWith } = await renderEditor([makeNote('1', ['a', 'b'])], {
+      selectedNoteId: '1',
+    });
+    expect(screen.getByText('#a')).toBeInTheDocument();
+
+    rerenderWith(null, true);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /태그 삭제/ })).not.toBeInTheDocument();
+    });
   });
 
   it('노트를 전환하면 칩과 입력창을 선택한 노트의 tags로 초기화한다', async () => {

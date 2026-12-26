@@ -18,9 +18,49 @@ const makeNote = (id: string, tags: string[]): Note => ({
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
 
+async function renderList(notes: Note[]) {
+  vi.mocked(api.fetchNotes).mockResolvedValue(notes);
+  const store = new NotesStore();
+  await store.fetchNotes();
+  await act(async () => {
+    render(
+      <NotesStoreProvider store={store}>
+        <NoteList selectedNoteId={null} onSelect={vi.fn()} onDeleted={vi.fn()} />
+      </NotesStoreProvider>,
+    );
+  });
+  return store;
+}
+
 describe('NoteList 태그 필터 (회귀)', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+  });
+
+  it('같은 태그를 다시 누르거나 필터 초기화를 누르면 필터가 해제된다', async () => {
+    await renderList([makeNote('1', ['a']), makeNote('2', ['b'])]);
+
+    await userEvent.click(screen.getByRole('button', { name: '#a' }));
+    expect(screen.queryByText('제목2')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '#a' }));
+    expect(screen.getByText('제목2')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '#b' }));
+    expect(screen.queryByText('제목1')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '필터 초기화' }));
+    expect(screen.getByText('제목1')).toBeInTheDocument();
+    expect(screen.getByText('제목2')).toBeInTheDocument();
+  });
+
+  it('선택한 태그를 모두 가진 노트가 없으면 안내 문구를 보여 준다', async () => {
+    await renderList([makeNote('1', ['a']), makeNote('2', ['b'])]);
+
+    await userEvent.click(screen.getByRole('button', { name: '#a' }));
+    await userEvent.click(screen.getByRole('button', { name: '#b' }));
+
+    expect(screen.getByText('선택한 태그를 모두 가진 노트가 없습니다')).toBeInTheDocument();
   });
 
   it('선택한 태그를 모두 가진 노트만 보여 준다 (AND)', async () => {
