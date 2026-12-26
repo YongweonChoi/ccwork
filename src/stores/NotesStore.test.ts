@@ -42,6 +42,21 @@ describe('NotesStore', () => {
     expect(store.loading).toBe(false);
   });
 
+  it('updateNote가 실패하면 notes를 바꾸지 않고 에러를 호출자에게 전파한다', async () => {
+    vi.mocked(api.fetchNotes).mockResolvedValue([makeNote('1'), makeNote('2')]);
+    const store = new NotesStore();
+    await store.fetchNotes();
+    const before = store.notes;
+    vi.mocked(api.updateNote).mockRejectedValue(new Error('노트를 수정하지 못했습니다'));
+
+    await expect(store.updateNote('1', { isFavorite: true })).rejects.toThrow(
+      '노트를 수정하지 못했습니다',
+    );
+
+    expect(store.notes).toBe(before);
+    expect(store.notes.map((n) => n.isFavorite)).toEqual([false, false]);
+  });
+
   it('createNote / updateNote / deleteNote가 서버 응답 후 상태를 반영한다', async () => {
     const store = new NotesStore();
     vi.mocked(api.createNote).mockResolvedValue(makeNote('1'));
