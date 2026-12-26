@@ -14,6 +14,7 @@ const makeNote = (id: string, tags: string[] = []): Note => ({
   title: `제목${id}`,
   content: '내용',
   tags,
+  isFavorite: false,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
@@ -217,6 +218,18 @@ describe('NoteEditor 태그 칩 입력', () => {
     expect(onDone).toHaveBeenCalled();
   });
 
+  it('즐겨찾기한 노트를 편집해 저장해도 isFavorite를 보내지 않아 덮어쓰지 않는다', async () => {
+    await renderEditor([{ ...makeNote('1', ['a']), isFavorite: true }], { selectedNoteId: '1' });
+
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(api.updateNote).toHaveBeenCalledWith('1', {
+      title: '제목1',
+      content: '내용',
+      tags: ['a'],
+    });
+  });
+
   it('신규 노트 저장 시 createNote에 tags를 포함한다', async () => {
     const { tagInput } = await renderEditor([], { isCreating: true });
 
@@ -228,6 +241,7 @@ describe('NoteEditor 태그 칩 입력', () => {
       title: '새 제목',
       content: '',
       tags: ['react'],
+      isFavorite: false,
     });
   });
 

@@ -5,9 +5,16 @@ interface NoteItemProps {
   isSelected: boolean;
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
+  onToggleFavorite: (id: string) => void;
 }
 
-export function NoteItem({ note, isSelected, onSelect, onDelete }: NoteItemProps) {
+export function NoteItem({
+  note,
+  isSelected,
+  onSelect,
+  onDelete,
+  onToggleFavorite,
+}: NoteItemProps) {
   return (
     <div
       onClick={() => onSelect(note.id)}
@@ -19,15 +26,32 @@ export function NoteItem({ note, isSelected, onSelect, onDelete }: NoteItemProps
         <h3 className="font-semibold text-sm text-on-surface line-clamp-1 flex-1">
           {note.title || '(제목 없음)'}
         </h3>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(note.id);
-          }}
-          className="text-on-surface-variant hover:text-destructive text-xs shrink-0 transition-colors cursor-pointer"
-        >
-          삭제
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          {/* 별 버튼: 선택(onSelect)으로 전파하지 않고 상태는 부모가 반영한다 */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleFavorite(note.id);
+            }}
+            aria-label={note.isFavorite ? '즐겨찾기 해제' : '즐겨찾기 추가'}
+            aria-pressed={note.isFavorite}
+            className={`text-sm transition-colors cursor-pointer ${
+              note.isFavorite ? 'text-tertiary' : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            {note.isFavorite ? '★' : '☆'}
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(note.id);
+            }}
+            className="text-on-surface-variant hover:text-destructive text-xs transition-colors cursor-pointer"
+          >
+            삭제
+          </button>
+        </div>
       </div>
       <p className="text-xs text-on-surface-variant mt-1.5 line-clamp-2 leading-relaxed">
         {note.content || '(내용 없음)'}

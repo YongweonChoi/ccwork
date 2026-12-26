@@ -10,6 +10,7 @@ const makeNote = (id: string, tags: string[] = []): Note => ({
   title: `제목${id}`,
   content: '',
   tags,
+  isFavorite: false,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
@@ -44,7 +45,7 @@ describe('NotesStore', () => {
   it('createNote / updateNote / deleteNote가 서버 응답 후 상태를 반영한다', async () => {
     const store = new NotesStore();
     vi.mocked(api.createNote).mockResolvedValue(makeNote('1'));
-    await store.createNote({ title: '제목1', content: '', tags: [] });
+    await store.createNote({ title: '제목1', content: '', tags: [], isFavorite: false });
     expect(store.notes.map((n) => n.id)).toEqual(['1']);
 
     vi.mocked(api.updateNote).mockResolvedValue({ ...makeNote('1'), title: '수정됨' });
@@ -60,9 +61,9 @@ describe('NotesStore', () => {
     const store = new NotesStore();
     vi.mocked(api.createNote).mockRejectedValue(new Error('노트를 생성하지 못했습니다'));
 
-    await expect(store.createNote({ title: 'a', content: '', tags: [] })).rejects.toThrow(
-      '노트를 생성하지 못했습니다',
-    );
+    await expect(
+      store.createNote({ title: 'a', content: '', tags: [], isFavorite: false }),
+    ).rejects.toThrow('노트를 생성하지 못했습니다');
     expect(store.notes).toHaveLength(0);
   });
 
@@ -83,7 +84,7 @@ describe('NotesStore', () => {
     const store = new NotesStore();
     const { createNote } = store;
 
-    await createNote({ title: '제목1', content: '', tags: [] });
+    await createNote({ title: '제목1', content: '', tags: [], isFavorite: false });
 
     expect(store.notes).toHaveLength(1);
   });

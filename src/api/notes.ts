@@ -2,11 +2,12 @@ import { Note, NoteInput } from '../types/note';
 
 const API_URL = 'http://localhost:3001';
 
-// tags 필드 도입 전에 저장된 노트(tags 없음)도 항상 배열로 다루도록 보정
-type StoredNote = Omit<Note, 'tags'> & { tags?: string[] };
+// 필드 도입 전에 저장된 노트(tags, isFavorite 없음)나 db.json을 직접 고친 잘못된 값도 안전하게 다루도록 보정
+type StoredNote = Omit<Note, 'tags' | 'isFavorite'> & { tags?: string[]; isFavorite?: unknown };
 
 function normalizeNote(note: StoredNote): Note {
-  return { ...note, tags: note.tags ?? [] };
+  // isFavorite는 true일 때만 인정한다 ("true", 1, null, 필드 없음은 모두 false)
+  return { ...note, tags: note.tags ?? [], isFavorite: note.isFavorite === true };
 }
 
 export async function fetchNotes(): Promise<Note[]> {
