@@ -28,9 +28,10 @@ npx vitest run -t "테스트 이름"                    # 이름으로 필터
 
 commitlint가 `commit-msg` hook에서 강제한다(상세는 하단 "Git hook (husky)").
 
-- 형식: `type: 한국어 제목` — type은 `feat|fix|refactor|test|docs|chore`만 허용.
-- **제목 + 본문 필수**: 제목 아래 빈 줄 후 본문 1줄 이상. `Co-Authored-By`만으로는 본문으로 인정되지 않는다.
-- 커밋: `git commit -m "feat: 제목" -m "본문"` (본문은 두 번째 `-m`). 커밋은 요청이 있을 때만 하고, 무관한 변경은 섞지 않는다.
+- 형식: `type: 한국어 제목` — type은 `feat|fix|refactor|test|docs|chore|style`만 허용.
+- 제목: 50자 이하, 끝에 마침표 금지, 소문자 규칙(`subject-case: lower-case`) 적용.
+- 본문은 **선택**이다. 쓰면 제목 아래 빈 줄을 두고, 본문 한 줄은 100자 이하(`@commitlint/config-conventional` 기본 규칙)로 쓴다.
+- 커밋: `git commit -m "feat: 제목"` 또는 본문이 있으면 `git commit -m "feat: 제목" -m "본문"`(본문은 두 번째 `-m`). 커밋은 요청이 있을 때만 하고, 무관한 변경은 섞지 않는다.
 - hook 우회(`--no-verify`) 금지.
 
 ## 디렉토리 구조
@@ -138,8 +139,9 @@ App                       [useState] selectedNoteId, isCreating
   - `*.{json,css,md,html}` → `prettier --write`
   - ESLint 에러가 있으면 커밋이 막히고 변경은 원상 복구된다. `db.json`은 `.prettierignore`로 포맷 대상에서 제외한다.
 - **`.husky/commit-msg`**: `npx --no -- commitlint --edit $1`. 규칙은 `commitlint.config.mjs`에 둔다.
-  - 형식은 `type: 한국어 제목`이며, type은 `feat|fix|refactor|test|docs|chore`만 허용한다.
-  - **제목과 본문이 필수**이다. 제목 아래 빈 줄을 두고 본문을 1줄 이상 쓴다. `Co-Authored-By` 같은 푸터만으로는 본문으로 인정되지 않는다.
-  - 예: `git commit -m "feat: 노트 검색 추가" -m "제목·태그 필터를 함께 적용"`
+  - 형식은 `type: 한국어 제목`이며, type은 `feat|fix|refactor|test|docs|chore|style`만 허용한다.
+  - 제목은 필수이며 50자 이하, 마침표 금지, `subject-case: lower-case`다. **본문은 선택**이다(`body-empty` 비활성).
+  - 본문을 쓰면 제목 아래 빈 줄이 필수(`body-leading-blank`)이고, 본문 한 줄은 100자를 넘지 않는다(`body-max-line-length`, config-conventional 기본값).
+  - 예: `git commit -m "feat: 노트 검색 추가"`, 본문이 있으면 `git commit -m "feat: 노트 검색 추가" -m "제목·태그 필터를 함께 적용"`
 - hook 파일(`.husky/*`)은 **LF 줄바꿈**을 유지한다(CRLF면 Git Bash에서 실패할 수 있음). `--no-verify`로 hook을 우회하지 않는다.
 - hook 변경 후에는 실제 커밋 대신 `sh .husky/commit-msg <메시지 파일>`로 검사해 본다. 규칙을 바꿀 때는 통과/거부 케이스를 모두 확인한다.
