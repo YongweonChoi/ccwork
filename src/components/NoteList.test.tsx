@@ -9,11 +9,12 @@ import { Note } from '../types/note';
 
 vi.mock('../api/notes');
 
-const makeNote = (id: string, tags: string[]): Note => ({
+const makeNote = (id: string, tags: string[], isFavorite = false): Note => ({
   id,
   title: `제목${id}`,
   content: '',
   tags,
+  isFavorite,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
@@ -106,5 +107,107 @@ describe('NoteList 태그 필터 (회귀)', () => {
     expect(screen.getByText('제목1')).toBeInTheDocument();
     expect(screen.getByText('제목2')).toBeInTheDocument();
     expect(screen.queryByText('선택한 태그를 모두 가진 노트가 없습니다')).not.toBeInTheDocument();
+  });
+});
+
+describe('NoteList 즐겨찾기 토글', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  // 목록 순서대로 n번째 노트의 별 버튼
+  const starOf = (index: number) => screen.getAllByRole('button', { name: /^즐겨찾기 / })[index];
+
+  it('즐겨찾기를 켜면 updateNote(id, { isFavorite: true })를 호출하고 응답 후 ★로 바뀐다', async () => {
+    await renderList([makeNote('1', []), makeNote('2', [])]);
+    vi.mocked(api.updateNote).mockResolvedValue(makeNote('1', [], true));
+
+    await userEvent.click(starOf(0));
+
+    expect(api.updateNote).toHaveBeenCalledWith('1', { isFavorite: true });
+    expect(await screen.findByRole('button', { name: '즐겨찾기 해제' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('즐겨찾기를 끄면 updateNote(id, { isFavorite: false })를 호출하고 응답 후 ☆로 바뀐다', async () => {
+    await renderList([makeNote('1', [], true)]);
+    vi.mocked(api.updateNote).mockResolvedValue(makeNote('1', [], false));
+
+    await userEvent.click(screen.getByRole('button', { name: '즐겨찾기 해제' }));
+
+    expect(api.updateNote).toHaveBeenCalledWith('1', { isFavorite: false });
+    expect(await screen.findByRole('button', { name: '즐겨찾기 추가' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('해당 노트만 갱신하고 다른 노트의 별은 그대로다', async () => {
+    await renderList([makeNote('1', []), makeNote('2', [])]);
+    vi.mocked(api.updateNote).mockResolvedValue(makeNote('1', [], true));
+
+    await userEvent.click(starOf(0));
+    await screen.findByRole('button', { name: '즐겨찾기 해제' });
+
+    const pressed = screen
+      .getAllByRole('button', { name: /^즐겨찾기 / })
+      .map((b) => b.getAttribute('aria-pressed'));
+    expect(pressed).toEqual(['true', 'false']);
+  });
+
+  it('서버 응답 전에는 별 상태를 바꾸지 않는다 (낙관적 업데이트 아님)', async () => {
+    await renderList([makeNote('1', [])]);
+    let resolveUpdate!: (note: Note) => void;
+    vi.mocked(api.updateNote).mockReturnValue(
+      new Promise<Note>((resolve) => {
+        resolveUpdate = resolve;
+      }),
+    );
+
+    await userEvent.click(starOf(0));
+
+    expect(screen.getByRole('button', { name: '즐겨찾기 추가' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    await act(async () => {
+      resolveUpdate(makeNote('1', [], true));
+    });
+
+    expect(screen.getByRole('button', { name: '즐겨찾기 해제' })).toBeInTheDocument();
+  });
+
+  it('즐겨찾기를 바꾸면 응답의 updatedAt이 수정일에 반영된다', async () => {
+    await renderList([makeNote('1', [])]);
+    vi.mocked(api.updateNote).mockResolvedValue({
+      ...makeNote('1', [], true),
+      updatedAt: '2026-02-03T00:00:00.000Z',
+    });
+
+    await userEvent.click(starOf(0));
+
+    expect(await screen.findByText('2026. 2. 3.')).toBeInTheDocument();
+  });
+
+  it('별 버튼을 눌러도 노트 선택(onSelect)은 일어나지 않는다', async () => {
+    vi.mocked(api.fetchNotes).mockResolvedValue([makeNote('1', [])]);
+    vi.mocked(api.updateNote).mockResolvedValue(makeNote('1', [], true));
+    const store = new NotesStore();
+    await store.fetchNotes();
+    const onSelect = vi.fn();
+    await act(async () => {
+      render(
+        <NotesStoreProvider store={store}>
+          <NoteList selectedNoteId={null} onSelect={onSelect} onDeleted={vi.fn()} />
+        </NotesStoreProvider>,
+      );
+    });
+
+    await userEvent.click(starOf(0));
+
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });

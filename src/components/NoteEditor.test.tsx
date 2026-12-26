@@ -14,6 +14,7 @@ const makeNote = (id: string, tags: string[] = []): Note => ({
   title: `제목${id}`,
   content: '내용',
   tags,
+  isFavorite: false,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
@@ -228,6 +229,7 @@ describe('NoteEditor 태그 칩 입력', () => {
       title: '새 제목',
       content: '',
       tags: ['react'],
+      isFavorite: false,
     });
   });
 

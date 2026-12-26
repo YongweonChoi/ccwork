@@ -96,7 +96,7 @@ export const NoteEditor = observer(function NoteEditor({
     setSaving(true);
     try {
       if (isCreating) {
-        await createNote({ title, content, tags: savedTags });
+        await createNote({ title, content, tags: savedTags, isFavorite: false });
       } else if (selectedNoteId) {
         await updateNote(selectedNoteId, { title, content, tags: savedTags });
       }

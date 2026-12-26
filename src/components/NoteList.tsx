@@ -15,7 +15,7 @@ export const NoteList = observer(function NoteList({
   onSelect,
   onDeleted,
 }: NoteListProps) {
-  const { notes, loading, error, allTags, deleteNote } = useNotesStore();
+  const { notes, loading, error, allTags, deleteNote, updateNote } = useNotesStore();
   const [filterTags, setFilterTags] = useState<string[]>([]);
 
   // 필터 중이던 태그가 수정/삭제로 사라지면 해당 태그는 해제한 것으로 취급
@@ -42,6 +42,17 @@ export const NoteList = observer(function NoteList({
       onDeleted(id);
     } catch (e) {
       console.error('삭제에 실패했습니다', e);
+    }
+  };
+
+  // 즐겨찾기 토글: 서버 응답 후 반영하며 실패하면 상태를 바꾸지 않는다
+  const handleToggleFavorite = async (id: string) => {
+    const note = notes.find((n) => n.id === id);
+    if (!note) return;
+    try {
+      await updateNote(id, { isFavorite: !note.isFavorite });
+    } catch (e) {
+      console.error('즐겨찾기 변경에 실패했습니다', e);
     }
   };
 
@@ -99,6 +110,7 @@ export const NoteList = observer(function NoteList({
           isSelected={note.id === selectedNoteId}
           onSelect={onSelect}
           onDelete={handleDelete}
+          onToggleFavorite={handleToggleFavorite}
         />
       ))}
       <NoteStats />
