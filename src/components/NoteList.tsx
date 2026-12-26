@@ -46,21 +46,15 @@ export const NoteList = observer(function NoteList({
   };
 
   if (loading) {
-    return (
-      <p className="text-sm text-muted-foreground text-center py-8">로딩 중...</p>
-    );
+    return <p className="text-sm text-on-surface-variant text-center py-8">로딩 중...</p>;
   }
 
   if (error) {
-    return (
-      <p className="text-sm text-destructive text-center py-8">오류: {error}</p>
-    );
+    return <p className="text-sm text-destructive text-center py-8">오류: {error}</p>;
   }
 
   if (notes.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground text-center py-8">노트가 없습니다</p>
-    );
+    return <p className="text-sm text-on-surface-variant text-center py-8">노트가 없습니다</p>;
   }
 
   return (
@@ -70,7 +64,7 @@ export const NoteList = observer(function NoteList({
         {activeTags.length > 0 && (
           <button
             onClick={handleClearTags}
-            className="text-2xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="text-2xs text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
           >
             필터 초기화
           </button>
@@ -82,10 +76,10 @@ export const NoteList = observer(function NoteList({
             <button
               key={tag}
               onClick={() => handleToggleTag(tag)}
-              className={`text-2xs px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
+              className={`text-2xs px-2 py-0.5 rounded-full transition-colors cursor-pointer ${
                 activeTags.includes(tag)
-                  ? 'bg-foreground text-card border-foreground'
-                  : 'bg-card text-muted-foreground border-border hover:border-foreground'
+                  ? 'bg-tertiary text-on-tertiary'
+                  : 'bg-surface-container-highest text-on-surface-variant hover:bg-surface-container-high'
               }`}
             >
               #{tag}
@@ -94,7 +88,7 @@ export const NoteList = observer(function NoteList({
         </div>
       )}
       {filteredNotes.length === 0 && (
-        <p className="text-sm text-muted-foreground text-center py-8">
+        <p className="text-sm text-on-surface-variant text-center py-8">
           선택한 태그를 모두 가진 노트가 없습니다
         </p>
       )}

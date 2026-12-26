@@ -28,9 +28,10 @@ npx vitest run -t "테스트 이름"                    # 이름으로 필터
 
 commitlint가 `commit-msg` hook에서 강제한다(상세는 하단 "Git hook (husky)").
 
-- 형식: `type: 한국어 제목` — type은 `feat|fix|refactor|test|docs|chore`만 허용.
-- **제목 + 본문 필수**: 제목 아래 빈 줄 후 본문 1줄 이상. `Co-Authored-By`만으로는 본문으로 인정되지 않는다.
-- 커밋: `git commit -m "feat: 제목" -m "본문"` (본문은 두 번째 `-m`). 커밋은 요청이 있을 때만 하고, 무관한 변경은 섞지 않는다.
+- 형식: `type: 한국어 제목` — type은 `feat|fix|refactor|test|docs|chore|style`만 허용.
+- 제목: 50자 이하, 끝에 마침표 금지, 소문자 규칙(`subject-case: lower-case`) 적용.
+- 본문은 **선택**이다. 쓰면 제목 아래 빈 줄을 두고, 본문 한 줄은 100자 이하(`@commitlint/config-conventional` 기본 규칙)로 쓴다.
+- 커밋: `git commit -m "feat: 제목"` 또는 본문이 있으면 `git commit -m "feat: 제목" -m "본문"`(본문은 두 번째 `-m`). 커밋은 요청이 있을 때만 하고, 무관한 변경은 섞지 않는다.
 - hook 우회(`--no-verify`) 금지.
 
 ## 디렉토리 구조
@@ -48,6 +49,7 @@ src/
 
 - 루트 설정: `db.json`, `vite.config.ts`(vitest 포함), `eslint.config.js`, `.prettierrc`, `tsconfig*.json`.
 - `docs/architecture/index.html`: Mermaid 아키텍처 시각화(의존성·컴포넌트 트리·상태 흐름·시퀀스). 브라우저로 열어 확인하며(CDN 사용, 인터넷 필요), 구조가 바뀌면 `/mermaid-diagram` 스킬(`.claude/skills/mermaid-diagram`)로 갱신한다.
+- `docs/design-system/`: Stitch 디자인 시스템("The Digital Atelier") 문서(`foundations/`, `components/`, `rules/`, Tailwind 매핑, 미정의 값). 스타일 작업의 기준이다.
 - 위치 규칙: 타입은 `types/`, HTTP 호출은 `api/`, 전역 상태는 `context/`, UI는 `components/`. 테스트는 대상 파일 옆(`NoteItem.test.tsx`). `hooks/`, `utils/` 등은 필요할 때만 만든다.
 
 ## 아키텍처
@@ -88,7 +90,7 @@ App                       [useState] selectedNoteId, isCreating
 - **비동기 액션**: `await` 이후의 상태 변경은 액션 컨텍스트 밖이므로 반드시 `runInAction(() => { ... })`로 감싼다. 기존 규칙대로 갱신은 **서버 응답 후 반영**(낙관적 업데이트 아님)하고, `create/update/delete` 액션은 에러를 catch하지 않고 호출자에게 전파한다(초기 로딩 에러만 `error`에 저장).
 - **컴포넌트**: 스토어를 읽는 컴포넌트는 `mobx-react-lite`의 `observer`로 감싼다(`export const NoteList = observer(function NoteList(...) {...})`, named export 유지). observable을 구조 분해해 값만 꺼내 prop으로 내리면 반응성이 끊기므로, 값은 렌더 안에서 스토어에서 읽는다.
 - **스토어 주입**: 스토어 인스턴스는 `App`(또는 Provider)에서 한 번 만들어 React Context로 내려주고, 컴포넌트는 `useNotesStore()` 같은 훅으로만 접근한다(`Provider`/`inject`는 mobx-react 7에서 제거됨). Context 값은 교체하지 않고 스토어 내부 observable만 변경한다. 훅은 Provider 밖에서 쓰면 Error를 던진다.
-- **로컬 상태 경계**: 폼 입력(`title/content/tagsInput`), `saving`, 목록 필터(`filterTags`), UI 선택 상태(`selectedNoteId/isCreating`)는 기존대로 컴포넌트 로컬 `useState`로 둔다. 스토어에 넣는 것은 여러 컴포넌트가 공유하는 서버 데이터(`notes/loading/error`와 CRUD 액션)로 한정한다.
+- **로컬 상태 경계**: 폼 입력(`title/content/tags`와 태그 입력 중인 값), `saving`, 목록 필터(`filterTags`), UI 선택 상태(`selectedNoteId/isCreating`)는 기존대로 컴포넌트 로컬 `useState`로 둔다. 스토어에 넣는 것은 여러 컴포넌트가 공유하는 서버 데이터(`notes/loading/error`와 CRUD 액션)로 한정한다.
 - **엄격 모드**: MobX 기본값(`enforceActions: "observed"`)을 유지하고 `configure`로 끄지 않는다. 스토어 밖에서 observable을 직접 수정하지 않는다(액션 메서드만 호출).
 - **테스트**: 스토어는 컴포넌트 없이 클래스 단위로 테스트한다(`NotesStore.test.ts`, `api/`는 mock). 컴포넌트 테스트는 테스트용 스토어를 Provider로 주입한다.
 
@@ -106,17 +108,20 @@ App                       [useState] selectedNoteId, isCreating
 ### 태그
 
 - `Note.tags: string[]`. 태그 도입 전 노트는 `db.json`에 필드가 없으므로 **API 레이어에서 기본값을 보정**한다(새 필드도 동일). `db.json` 데이터를 일괄 수정하지 않는다.
-- 입력은 쉼표 구분 텍스트를 `parseTags`(trim, 빈 값/중복 제거)로 배열화한다.
+- 입력은 칩 입력(`TagInput`)이다. Enter/쉼표로 한 개씩 추가하고 x 버튼·빈 입력창의 Backspace로 삭제한다. 규칙(trim, 빈 값 무시, 대소문자 구분, 노트 내 중복 불허, 20자 이하)은 순수 함수 `utils/tags.ts`의 `addTags`가 맡는다.
+- 칩 목록(`tags`)·입력 중인 값·안내 문구는 `NoteEditor` 로컬 `useState`이며, [저장] 때 입력창에 남은 값까지 확정해 `createNote/updateNote`에 일괄 반영한다(즉시 저장 아님). 상세는 `docs/features/tag/`.
 - 필터(`NoteList`)는 여러 태그를 동시에 선택하고 **모두 가진 노트만** 보여준다(AND). 같은 태그 재클릭/"필터 초기화"로 해제하며, 수정·삭제로 사라진 태그는 `activeTags`에서 자동 제외된다. 결과가 0개면 안내 문구를 표시한다.
 
 ### NoteEditor 폼 동기화
 
-선택 노트가 바뀔 때 `useEffect`로 `title/content/tagsInput`을 채운다. 의존성 배열에서 `selectedNote`를 빼고 `eslint-disable-line react-hooks/exhaustive-deps`로 억제했으므로, 수정 시 의도(노트 전환 시에만 리셋)를 깨지 않는다.
+선택 노트가 바뀔 때 `useEffect`로 `title/content/tags`를 채우고 태그 입력값·안내 문구를 비운다. 의존성 배열에서 `selectedNote`를 빼고 `eslint-disable-line react-hooks/exhaustive-deps`로 억제했으므로, 수정 시 의도(노트 전환 시에만 리셋)를 깨지 않는다.
 
 ### UI / 스타일
 
+- **스킬 기반 디자인 작업(필수)**: `src/components/*.tsx` 또는 `src/index.css`를 수정하거나 수정을 계획하는 모든 요청은 **파일을 읽기 전에 먼저 `design-system` 스킬을 호출**하고 그 절차를 따른다. 요청이 "위치 변경", "답답해 보여", "예쁘게"처럼 시각 표현이어도, 색·간격·클래스 변경이 아니어도 같다(새 컴포넌트, `index.css` 토큰 추가 포함). 편집 후 hook(`.claude/hooks/check-design.mjs`)이 위반을 알리면 같은 턴에 수정한다. 기능 구현 중 클래스를 함께 바꾸는 경우에도 같다.
+- **디자인 시스템 필수 참조**: 스타일·UI 작업은 `docs/design-system/`(진입점 `README.md`의 작업별 색인)를 따른다. 규칙은 `.claude/rules/design-*.md`(경로별 자동 로드), `design-system` 스킬, 편집 후 hook(`.claude/hooks/check-design.mjs`), `design-reviewer` 에이전트가 보조한다. 문서와 현행 코드가 충돌하거나 값이 없으면(`open-questions.md`) 임의로 정하지 말고 사용자에게 확인한다.
 - UI 문구는 한국어, 날짜는 `toLocaleDateString('ko-KR')`. `Note.id`는 `string`(json-server가 랜덤 문자열 부여, 숫자로 가정 금지).
-- Tailwind CSS v4(`tailwind.config` 없음). 색상·그림자(`shadow-header/panel/item-hover/item-selected`)·폰트(`font-display`)·글자 크기(`text-2xs`)는 `src/index.css`의 `@theme` 토큰만 사용하고, `bg-card`, `text-muted-foreground` 같은 시맨틱 유틸리티를 쓴다. `shadow-[...rgba]`, `text-[10px]`, 인라인 `style` 같은 임의값은 금지이며, 값이 없으면 `@theme`에 토큰을 먼저 추가한다. 반복되는 클래스 묶음은 `@utility`로 정의한다(`section-label`).
+- Tailwind CSS v4(`tailwind.config` 없음). 색상·간격·폰트·글자 크기 등 디자인 값은 `src/index.css`의 `@theme` 토큰만 사용한다(토큰 목록은 `docs/design-system/tailwind-mapping.md`). `shadow-[...rgba]`, `text-[10px]`, 인라인 `style` 같은 임의값은 금지이며, 값이 없으면 `@theme`에 토큰을 먼저 추가한다. 반복되는 클래스 묶음은 `@utility`로 정의한다(`section-label`, `btn-primary`, `ghost-border`).
 - 반응형은 모바일 우선(`sm:/md:`로 확장). `Layout`은 `h-screen flex flex-col` + `flex-1 min-h-0` 구조로, 모바일에서는 사이드바가 위·메인이 아래로 쌓이고 `md` 이상에서 가로 배치된다(`calc(100vh - Npx)` 같은 매직넘버 금지).
 
 ## 도구 설정
@@ -134,8 +139,9 @@ App                       [useState] selectedNoteId, isCreating
   - `*.{json,css,md,html}` → `prettier --write`
   - ESLint 에러가 있으면 커밋이 막히고 변경은 원상 복구된다. `db.json`은 `.prettierignore`로 포맷 대상에서 제외한다.
 - **`.husky/commit-msg`**: `npx --no -- commitlint --edit $1`. 규칙은 `commitlint.config.mjs`에 둔다.
-  - 형식은 `type: 한국어 제목`이며, type은 `feat|fix|refactor|test|docs|chore`만 허용한다.
-  - **제목과 본문이 필수**이다. 제목 아래 빈 줄을 두고 본문을 1줄 이상 쓴다. `Co-Authored-By` 같은 푸터만으로는 본문으로 인정되지 않는다.
-  - 예: `git commit -m "feat: 노트 검색 추가" -m "제목·태그 필터를 함께 적용"`
+  - 형식은 `type: 한국어 제목`이며, type은 `feat|fix|refactor|test|docs|chore|style`만 허용한다.
+  - 제목은 필수이며 50자 이하, 마침표 금지, `subject-case: lower-case`다. **본문은 선택**이다(`body-empty` 비활성).
+  - 본문을 쓰면 제목 아래 빈 줄이 필수(`body-leading-blank`)이고, 본문 한 줄은 100자를 넘지 않는다(`body-max-line-length`, config-conventional 기본값).
+  - 예: `git commit -m "feat: 노트 검색 추가"`, 본문이 있으면 `git commit -m "feat: 노트 검색 추가" -m "제목·태그 필터를 함께 적용"`
 - hook 파일(`.husky/*`)은 **LF 줄바꿈**을 유지한다(CRLF면 Git Bash에서 실패할 수 있음). `--no-verify`로 hook을 우회하지 않는다.
 - hook 변경 후에는 실제 커밋 대신 `sh .husky/commit-msg <메시지 파일>`로 검사해 본다. 규칙을 바꿀 때는 통과/거부 케이스를 모두 확인한다.
