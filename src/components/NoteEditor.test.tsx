@@ -113,6 +113,53 @@ describe('NoteEditor 태그 칩 입력', () => {
     expect(screen.getByText('#react')).toBeInTheDocument();
   });
 
+  it('20자를 넘는 태그는 추가하지 않고 안내 문구를 보여 주며 입력창에 남긴다', async () => {
+    const { tagInput } = await renderEditor([], { isCreating: true });
+    const tooLong = 'a'.repeat(21);
+
+    await userEvent.type(tagInput(), `${tooLong}{Enter}`);
+
+    expect(screen.queryByRole('button', { name: /태그 삭제/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('태그는 20자 이하로 입력해 주세요');
+    expect(tagInput()).toHaveValue(tooLong);
+  });
+
+  it('20자 태그는 추가한다', async () => {
+    const { tagInput } = await renderEditor([], { isCreating: true });
+    const ok = 'a'.repeat(20);
+
+    await userEvent.type(tagInput(), `${ok}{Enter}`);
+
+    expect(screen.getByText(`#${ok}`)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('20자를 넘는 값을 쉼표로 붙여 넣으면 유효한 태그만 추가하고 초과분은 입력창에 남긴다', async () => {
+    const { tagInput } = await renderEditor([], { isCreating: true });
+    const tooLong = 'b'.repeat(21);
+
+    await userEvent.click(tagInput());
+    await userEvent.paste(`react, typescript, ${tooLong}`);
+
+    expect(screen.getByText('#react')).toBeInTheDocument();
+    expect(screen.getByText('#typescript')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('태그는 20자 이하로 입력해 주세요');
+    expect(tagInput()).toHaveValue(tooLong);
+  });
+
+  it('입력창에 남은 값이 20자를 넘으면 저장하지 않고 안내 문구를 보여 준다', async () => {
+    const { tagInput, onDone } = await renderEditor([makeNote('1', ['a'])], {
+      selectedNoteId: '1',
+    });
+
+    await userEvent.type(tagInput(), 'c'.repeat(21));
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(api.updateNote).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('태그는 20자 이하로 입력해 주세요');
+  });
+
   it('x 버튼으로 해당 칩만 삭제한다', async () => {
     await renderEditor([makeNote('1', ['a', 'b'])], { selectedNoteId: '1' });
 

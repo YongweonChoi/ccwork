@@ -15,12 +15,13 @@ function setup(props: Partial<React.ComponentProps<typeof TagInput>> = {}) {
 }
 
 describe('TagInput', () => {
-  it('태그를 칩으로 표시하고 입력창에 maxLength 20을 둔다', () => {
+  it('태그를 칩으로 표시하고 입력창에 maxLength를 두지 않는다', () => {
     const { input } = setup({ tags: ['react', 'ts'] });
 
     expect(screen.getByText('#react')).toBeInTheDocument();
     expect(screen.getByText('#ts')).toBeInTheDocument();
-    expect(input).toHaveAttribute('maxLength', '20');
+    // 길이 검증과 안내는 addTags가 맡는다 (붙여넣기가 잘리지 않게 한다)
+    expect(input).not.toHaveAttribute('maxLength');
   });
 
   it('x 버튼에 접근성 라벨이 있고 누르면 해당 태그 삭제를 알린다', async () => {

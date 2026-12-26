@@ -1,5 +1,4 @@
 import { KeyboardEvent } from 'react';
-import { MAX_TAG_LENGTH } from '../utils/tags';
 
 interface TagInputProps {
   id: string;
@@ -56,7 +55,6 @@ export function TagInput({
           type="text"
           aria-label="태그 입력"
           value={draft}
-          maxLength={MAX_TAG_LENGTH}
           onChange={(e) => onDraftChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={tags.length === 0 ? 'Enter 또는 쉼표로 추가' : ''}
