@@ -3,6 +3,8 @@ import { Note } from '../types/note';
 interface NoteItemProps {
   note: Note;
   isSelected: boolean;
+  // 즐겨찾기 요청이 진행 중이면 별 버튼을 비활성화한다 (연타 방지)
+  isPending: boolean;
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
   onToggleFavorite: (id: string) => void;
@@ -11,6 +13,7 @@ interface NoteItemProps {
 export function NoteItem({
   note,
   isSelected,
+  isPending,
   onSelect,
   onDelete,
   onToggleFavorite,
@@ -36,7 +39,8 @@ export function NoteItem({
             }}
             aria-label={note.isFavorite ? '즐겨찾기 해제' : '즐겨찾기 추가'}
             aria-pressed={note.isFavorite}
-            className={`text-sm transition-colors cursor-pointer ${
+            disabled={isPending}
+            className={`text-sm transition-colors cursor-pointer disabled:opacity-40 ${
               note.isFavorite ? 'text-tertiary' : 'text-on-surface-variant hover:text-on-surface'
             }`}
           >

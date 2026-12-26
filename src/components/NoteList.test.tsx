@@ -211,3 +211,92 @@ describe('NoteList 즐겨찾기 토글', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
+
+describe('NoteList 즐겨찾기 요청 중·실패 처리', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  const starOf = (index: number) => screen.getAllByRole('button', { name: /^즐겨찾기 / })[index];
+
+  // 응답을 직접 제어할 수 있는 보류 중인 updateNote
+  function mockPendingUpdate() {
+    let resolveUpdate!: (note: Note) => void;
+    let rejectUpdate!: (error: Error) => void;
+    vi.mocked(api.updateNote).mockReturnValueOnce(
+      new Promise<Note>((resolve, reject) => {
+        resolveUpdate = resolve;
+        rejectUpdate = reject;
+      }),
+    );
+    return {
+      resolveUpdate: (n: Note) => resolveUpdate(n),
+      rejectUpdate: (e: Error) => rejectUpdate(e),
+    };
+  }
+
+  it('요청 중에는 해당 노트의 별 버튼만 비활성화된다', async () => {
+    await renderList([makeNote('1', []), makeNote('2', [])]);
+    mockPendingUpdate();
+
+    await userEvent.click(starOf(0));
+
+    expect(starOf(0)).toBeDisabled();
+    expect(starOf(1)).toBeEnabled();
+  });
+
+  it('요청 중에 다시 눌러도 추가 요청을 보내지 않는다', async () => {
+    await renderList([makeNote('1', [])]);
+    mockPendingUpdate();
+
+    await userEvent.click(starOf(0));
+    await userEvent.click(starOf(0));
+    await userEvent.click(starOf(0));
+
+    expect(api.updateNote).toHaveBeenCalledTimes(1);
+  });
+
+  it('요청이 성공하면 버튼이 다시 활성화되고 새 상태가 표시된다', async () => {
+    await renderList([makeNote('1', [])]);
+    const { resolveUpdate } = mockPendingUpdate();
+
+    await userEvent.click(starOf(0));
+    await act(async () => {
+      resolveUpdate(makeNote('1', [], true));
+    });
+
+    expect(starOf(0)).toBeEnabled();
+    expect(starOf(0)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('요청이 실패하면 별 상태는 그대로이고 console.error로만 알리며 버튼은 다시 활성화된다', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    await renderList([makeNote('1', [])]);
+    const { rejectUpdate } = mockPendingUpdate();
+
+    await userEvent.click(starOf(0));
+    await act(async () => {
+      rejectUpdate(new Error('노트를 수정하지 못했습니다'));
+    });
+
+    expect(starOf(0)).toHaveAttribute('aria-pressed', 'false');
+    expect(starOf(0)).toBeEnabled();
+    expect(errorSpy).toHaveBeenCalled();
+    expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('실패한 뒤 다시 눌러 성공하면 상태가 바뀐다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await renderList([makeNote('1', [])]);
+    vi.mocked(api.updateNote)
+      .mockRejectedValueOnce(new Error('노트를 수정하지 못했습니다'))
+      .mockResolvedValueOnce(makeNote('1', [], true));
+
+    await userEvent.click(starOf(0));
+    await userEvent.click(starOf(0));
+
+    expect(api.updateNote).toHaveBeenCalledTimes(2);
+    expect(await screen.findByRole('button', { name: '즐겨찾기 해제' })).toBeEnabled();
+  });
+});

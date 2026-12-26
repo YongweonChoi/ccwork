@@ -17,6 +17,8 @@ export const NoteList = observer(function NoteList({
 }: NoteListProps) {
   const { notes, loading, error, allTags, deleteNote, updateNote } = useNotesStore();
   const [filterTags, setFilterTags] = useState<string[]>([]);
+  // 즐겨찾기 요청이 진행 중인 노트 id (해당 노트의 별 버튼만 비활성화)
+  const [pendingFavoriteIds, setPendingFavoriteIds] = useState<string[]>([]);
 
   // 필터 중이던 태그가 수정/삭제로 사라지면 해당 태그는 해제한 것으로 취급
   const activeTags = filterTags.filter((tag) => allTags.includes(tag));
@@ -48,11 +50,15 @@ export const NoteList = observer(function NoteList({
   // 즐겨찾기 토글: 서버 응답 후 반영하며 실패하면 상태를 바꾸지 않는다
   const handleToggleFavorite = async (id: string) => {
     const note = notes.find((n) => n.id === id);
-    if (!note) return;
+    // 요청 중인 노트는 다시 요청하지 않는다
+    if (!note || pendingFavoriteIds.includes(id)) return;
+    setPendingFavoriteIds((ids) => [...ids, id]);
     try {
       await updateNote(id, { isFavorite: !note.isFavorite });
     } catch (e) {
       console.error('즐겨찾기 변경에 실패했습니다', e);
+    } finally {
+      setPendingFavoriteIds((ids) => ids.filter((pendingId) => pendingId !== id));
     }
   };
 
@@ -108,6 +114,7 @@ export const NoteList = observer(function NoteList({
           key={note.id}
           note={note}
           isSelected={note.id === selectedNoteId}
+          isPending={pendingFavoriteIds.includes(note.id)}
           onSelect={onSelect}
           onDelete={handleDelete}
           onToggleFavorite={handleToggleFavorite}
