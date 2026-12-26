@@ -40,7 +40,7 @@
 | `border`                                       | 사용 안 함(구획은 배경색 차이, 필요하면 `ghost-border`)                    |
 | `shadow-header/panel/item-hover/item-selected` | 사용 안 함(톤 레이어링). 떠 있는 요소는 `--shadow-ambient`(추가 예정)      |
 
-`destructive`는 원문 미정의라 유지한다([open-questions.md](./open-questions.md)).
+`destructive`는 원문 미정의 값이다. 글자색 대비(WCAG AA 4.5:1)를 위해 `hsl(0 84% 45%)`로 정했다([open-questions.md](./open-questions.md)).
 
 ## 4. 규칙
 

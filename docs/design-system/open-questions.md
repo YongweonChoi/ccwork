@@ -4,15 +4,17 @@
 
 ## 원문 미정의 값
 
-| 항목                       | 현재 처리                                       |
-| -------------------------- | ----------------------------------------------- |
-| destructive(삭제) 색       | 기존 `--color-destructive: hsl(0 84% 60%)` 유지 |
-| 성공/경고 색, 다크 모드    | 없음                                            |
-| disabled 상태 색           | 버튼에 `disabled:opacity-40`(기존 값) 사용      |
-| Primary 그라데이션 각도    | `135deg` 가정(`btn-primary`)                    |
-| Ambient Shadow offset/틴트 | 미구현                                          |
-| 카드·패널 radius           | 기존 `rounded-2xl/3xl` 유지                     |
-| `spacing.1` 수치           | 미정의(0.35rem 추정, 현재 `mb-1`)               |
+| 항목                       | 현재 처리                                                                 |
+| -------------------------- | ------------------------------------------------------------------------- |
+| destructive(삭제·오류) 색  | `--color-destructive: hsl(0 84% 45%)`(결정: 기존 60%에서 낮춤, 아래 참고) |
+| 성공/경고 색, 다크 모드    | 없음                                                                      |
+| disabled 상태 색           | 버튼에 `disabled:opacity-40`(기존 값) 사용                                |
+| Primary 그라데이션 각도    | `135deg` 가정(`btn-primary`)                                              |
+| Ambient Shadow offset/틴트 | 미구현                                                                    |
+| 카드·패널 radius           | 기존 `rounded-2xl/3xl` 유지                                               |
+| `spacing.1` 수치           | 미정의(0.35rem 추정, 현재 `mb-1`)                                         |
+
+**destructive 결정 근거**: 기존 `hsl(0 84% 60%)`(`#ef4343`)는 `text-xs` 글자색으로 쓸 때 흰 배경 3.78:1, 사이드바 배경(`surface-container-low`) 3.42:1로 WCAG AA(4.5:1)에 못 미쳤다. 명도만 45%로 낮춰(`#d31212`) 흰 배경 5.43:1, `surface` 5.15:1, `surface-container-low` 4.92:1로 맞췄다. 쓰이는 곳은 태그 입력 안내 문구, 목록 오류 문구, 노트 삭제 버튼 hover이며 모두 글자색이다.
 
 ## 원문과 현행 코드가 충돌하는 결정
 

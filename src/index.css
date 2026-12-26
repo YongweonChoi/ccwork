@@ -1,7 +1,8 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-destructive: hsl(0 84% 60%);
+  /* 원문에 없는 값: text-xs 글자색에서 WCAG AA(4.5:1)를 지키도록 45%로 낮췄다 (open-questions.md) */
+  --color-destructive: hsl(0 84% 45%);
 
   /* 디자인 시스템(docs/design-system) 토큰 */
   --color-surface: #f8f9fa;
