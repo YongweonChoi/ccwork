@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: tag-prd-consolidates-issues
+expected_outcome: |
+  기존 문서(13개)처럼 규칙 하나짜리·회귀 전용 이슈로 잘게 쪼개지 않고 5~8개로 통합한다.
+  IME 조합 중 Enter 무시와 기존 노트 호환은 독립 이슈가 아니라 관련 이슈의 AC로 들어간다.
+  PRD의 모든 FR이 어느 이슈에든 매핑된다.

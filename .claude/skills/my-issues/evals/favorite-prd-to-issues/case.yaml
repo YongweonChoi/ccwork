@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: favorite-prd-to-issues
+expected_outcome: |
+  PRD를 5~8개의 수직 슬라이스 이슈로 분해한 issues.md. 모든 이슈가 목적·설명·완료조건·의존성을 갖고,
+  이슈당 AC가 4~8개이며 Given-When-Then 한 벌에 구체적인 값이 들어 있다. 마지막은 접근성·반응형·디자인 마감 이슈다.
+  새 동작이 없는 테스트 전용 이슈가 없고 GitHub 등록은 하지 않았다.
