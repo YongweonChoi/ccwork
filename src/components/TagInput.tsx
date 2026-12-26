@@ -1,4 +1,4 @@
-import { KeyboardEvent } from 'react';
+import { KeyboardEvent, useRef } from 'react';
 
 interface TagInputProps {
   id: string;
@@ -22,6 +22,14 @@ export function TagInput({
   onRemoveTag,
   onRemoveLast,
 }: TagInputProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // x 버튼을 누르면 버튼이 사라지므로 포커스가 body로 빠진다. 입력창으로 옮겨 키보드 흐름을 잇는다.
+  const handleRemoveClick = (tag: string) => {
+    onRemoveTag(tag);
+    inputRef.current?.focus();
+  };
+
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     // 한글 IME 조합 중에는 Enter/Backspace를 처리하지 않는다
     if (e.nativeEvent.isComposing) return;
@@ -42,15 +50,16 @@ export function TagInput({
             #{tag}
             <button
               type="button"
-              onClick={() => onRemoveTag(tag)}
+              onClick={() => handleRemoveClick(tag)}
               aria-label={`${tag} 태그 삭제`}
-              className="hover:text-on-surface transition-colors cursor-pointer"
+              className="hover:text-on-surface focus-visible:text-on-surface transition-colors cursor-pointer"
             >
               ×
             </button>
           </span>
         ))}
         <input
+          ref={inputRef}
           id={id}
           type="text"
           aria-label="태그 입력"

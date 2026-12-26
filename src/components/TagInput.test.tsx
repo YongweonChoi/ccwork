@@ -32,6 +32,16 @@ describe('TagInput', () => {
     expect(onRemoveTag).toHaveBeenCalledWith('ts');
   });
 
+  it('x 버튼으로 삭제하면 포커스가 입력창으로 이동한다', async () => {
+    const { input } = setup({ tags: ['react', 'ts'] });
+    const removeButton = screen.getByRole('button', { name: 'ts 태그 삭제' });
+
+    removeButton.focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(input).toHaveFocus();
+  });
+
   it('입력하면 onDraftChange로 알린다', async () => {
     const { input, onDraftChange } = setup();
 

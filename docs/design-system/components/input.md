@@ -8,6 +8,8 @@
 ## 구현 현황
 
 - 태그 입력(칩 입력): 칩과 입력창을 감싼 래퍼에 `ghost-border focus-within:border-tertiary bg-surface-container-lowest rounded-md`를 둔다(내부 `input`은 테두리 없음, 포커스 전환은 래퍼 기준). 라벨은 `<label className="section-label block mb-1">`.
+- 태그 입력의 안내(오류) 문구: 래퍼 아래에 `<p role="alert" className="text-xs text-destructive mt-1">`로 표시한다. 색은 기존 `destructive`(`hsl(0 84% 60%)`)를 그대로 쓰며, 입력 오류 용도의 값은 원문에 없다([open-questions.md](../open-questions.md)).
+- 태그 칩의 삭제(×) 버튼: hover와 `focus-visible`에서 `text-on-surface`로 바뀐다. 삭제하면 포커스를 입력창으로 옮긴다.
 - 제목·본문은 카드 안에서 테두리 없이 쓰는 인라인 입력이다(`border-none outline-none`). 원문에 이 형태의 규정은 없다.
 
 관련 규칙: D8, D10, N9 ([do](../rules/do.md), [dont](../rules/dont.md))
