@@ -40,5 +40,5 @@ Stitch가 제공한 노트 앱 디자인 시스템을 정리한 문서다. **모
 
 - 토큰 값(hex, rem, 불투명도)은 원문 그대로 유지한다. 구현 정본은 `src/index.css`의 `@theme`이다.
 - 원문에 없는 값은 임의로 만들지 않는다. [open-questions.md](./open-questions.md)를 확인하고 사용자에게 묻는다.
-- 규칙은 ID(`D1`…, `N1`…)로 참조한다. `.claude/hooks/check-design.mjs`가 일부(N1·N2·N3·N10·N12)를 편집 직후 자동 검사한다.
+- 규칙은 ID(`D1`…, `N1`…)로 참조한다. `.claude/hooks/check-design.mjs`가 일부(N1·N2·N3·N10·N12, D12)를 편집 직후 자동 검사한다.
 - 토큰명(`surface_container_low` 등)은 원문 영어를 유지한다.

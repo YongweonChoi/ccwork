@@ -12,6 +12,7 @@ paths:
 - **색 (N1, D4, D5, N7)**: 순수 검정 금지, 본문 `text-on-surface-variant`, 강조 `text-on-surface`. `tertiary`는 Primary 버튼·포커스처럼 의도가 담긴 액션에만 쓴다.
 - **깊이 (N2, N8, D9)**: 기본 그림자(`shadow-sm/md/…`) 금지. 일반 카드는 `bg-surface-container-lowest`를 밝은 배경 위에 올려 구분한다.
 - **버튼·입력 (D8, D10, N9)**: Primary는 `btn-primary rounded-md`, 입력은 `ghost-border`(포커스 시 tertiary), 라벨은 입력 위 `section-label`.
+- **입력 접근성 (D12)**: 모든 `input`/`textarea`/`select`에 `aria-label`을 둔다(`aria-labelledby` 또는 `id` + `<label htmlFor>`도 허용). hook이 자동 검사한다.
 - **아이콘·이모지 (N6)**: 기능이 분명하지 않으면 추가하지 않는다.
 - **값이 없으면 (N11)**: destructive·disabled 색 등 원문에 없는 값은 `docs/design-system/open-questions.md`를 확인하고 사용자에게 묻는다. 임의로 만들지 않는다.
 - 편집 후 `.claude/hooks/check-design.mjs`가 위반을 알려주면 즉시 고친다. 큰 UI 변경 뒤에는 `design-reviewer` 에이전트로 점검한다.
